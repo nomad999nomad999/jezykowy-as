@@ -550,12 +550,9 @@ const DB = {
       }
     }
 
-    // 2. Pierwsze uruchomienie - import słownika i postępów
-    const initFlag = "db_initialized_v4";
-    if (!localStorage.getItem(initFlag)) {
-      console.log("Pierwsze uruchomienie: Rozpoczynanie importu danych...");
-
-      // A. Wczytanie słownika COCA
+    // 2. Pierwsze uruchomienie - import słownika COCA
+    const cocaFlag = "db_coca_initialized_v1";
+    if (!localStorage.getItem(cocaFlag)) {
       try {
         const resCoca = await fetch("coca_words.json");
         if (resCoca.ok) {
@@ -564,163 +561,166 @@ const DB = {
           await this.db.coca_words.clear();
           await this.db.coca_words.bulkPut(cocaWords);
           console.log("Słownik COCA zapisany w IndexedDB.");
+          localStorage.setItem(cocaFlag, "1");
         } else {
           console.error("Nie udało się pobrać coca_words.json, status:", resCoca.status);
         }
       } catch (err) {
         console.error("Błąd pobierania coca_words.json:", err);
       }
+    }
 
-      // B. Wczytanie dotychczasowych postępów wszystkich użytkowników
-      try {
-        const resProg = await fetch("initial_progress.json");
-        if (resProg.ok) {
-          const profiles = await resProg.json();
-          console.log("Pobrano plik z postępami. Rozpoczynanie importu...");
-          
-          for (const [userIdStr, data] of Object.entries(profiles)) {
-            const uid = parseInt(userIdStr);
-            if (!data.user) continue;
-            
-            // Jeśli użytkownik już istnieje w bazie lokalnej, omijamy go, żeby nie nadpisać jego postępów!
-            const localExists = await this.db.users.get(uid);
-            if (localExists) {
-              console.log(`Użytkownik ${data.user.username} (ID: ${uid}) już istnieje lokalnie. Pomijam import.`);
-              continue;
-            }
+    // B. Automatyczne przywracanie/synchro brakujących kont z initial_progress.json
+    try {
+      const resProg = await fetch("initial_progress.json");
+      if (resProg.ok) {
+        const profiles = await resProg.json();
+        for (const [userIdStr, data] of Object.entries(profiles)) {
+          const uid = parseInt(userIdStr);
+          if (!data.user) continue;
 
-            await this.db.users.put({
-              id: uid,
-              username: data.user.username,
-              xp: data.user.xp || 0,
-              level: data.user.level || "Beginner 🌱",
-              created_at: data.user.created_at || new Date().toISOString()
-            });
-
-            // Słowa użytkownika
-            if (data.words && data.words.length > 0) {
-              const mappedWords = data.words.map(w => ({
-                word: w.word,
-                translation: w.translation,
-                status: w.status,
-                source: w.source || "coca",
-                user_id: uid,
-                added_date: w.added_date || new Date().toISOString(),
-                last_reviewed: w.last_reviewed || null,
-                review_count: w.review_count || 0,
-                correct_count: w.correct_count || 0,
-                learned_at: w.learned_at || null,
-                frequency_rank: w.frequency_rank || 9999
-              }));
-              await this.db.words.bulkAdd(mappedWords);
-            }
-
-            // Sesje
-            if (data.sessions && data.sessions.length > 0) {
-              const mappedSessions = data.sessions.map(s => ({
-                user_id: uid,
-                session_date: s.session_date,
-                exercise_type: s.exercise_type,
-                words_practiced: s.words_practiced,
-                correct: s.correct,
-                duration_sec: s.duration_sec,
-                xp_earned: s.xp_earned
-              }));
-              await this.db.sessions.bulkAdd(mappedSessions);
-            }
-
-            // Streak
-            if (data.streak) {
-              await this.db.streak.put({
-                user_id: uid,
-                current_streak: data.streak.current_streak || 0,
-                longest_streak: data.streak.longest_streak || 0,
-                last_activity: data.streak.last_activity || null
-              });
-            }
-
-            // Odznaki
-            if (data.achievements && data.achievements.length > 0) {
-              const mappedAch = data.achievements.map(a => ({
-                user_id: uid,
-                badge_id: a.badge_id,
-                earned_at: a.earned_at || new Date().toISOString()
-              }));
-              await this.db.achievements.bulkAdd(mappedAch);
-            }
-
-            // Pominięte słowa
-            if (data.skipped_coca_words && data.skipped_coca_words.length > 0) {
-              const mappedSkip = data.skipped_coca_words.map(s => ({
-                user_id: uid,
-                word: s.word,
-                skipped_at: s.skipped_at || new Date().toISOString()
-              }));
-              await this.db.skipped_coca_words.bulkAdd(mappedSkip);
-            }
-
-            // SRS
-            if (data.srs_cards && data.srs_cards.length > 0) {
-              const mappedSrs = data.srs_cards.map(s => ({
-                user_id: uid,
-                word_id: s.word_id,
-                word: s.word,
-                translation: s.translation,
-                ef: s.ef || 2.5,
-                interval: s.interval || 1,
-                repetitions: s.repetitions || 0,
-                next_review: s.next_review || new Date().toISOString().slice(0, 10),
-                last_review: s.last_review || null
-              }));
-              for (const card of mappedSrs) {
-                const localWord = await this.db.words.where({ user_id: uid, word: card.word }).first();
-                if (localWord) {
-                  card.word_id = localWord.id;
-                  await this.db.srs_cards.put(card);
-                }
+          const localExists = await this.db.users.get(uid);
+          if (!localExists) {
+            console.log(`Brakujące konto w IndexedDB: ${data.user.username} (ID: ${uid}). Przywracanie postępów...`);
+            await this.importUserProfile(uid, data);
+          } else {
+            if (data.user.xp && data.user.xp > (localExists.xp || 0)) {
+              console.log(`Aktualizacja XP dla ${data.user.username} (ID: ${uid}): ${localExists.xp} -> ${data.user.xp}`);
+              await this.db.users.update(uid, { xp: data.user.xp, level: data.user.level || localExists.level });
+              if (parseInt(localStorage.getItem("uid")) === uid) {
+                localStorage.setItem("uxp", data.user.xp);
               }
             }
-            console.log("Pomyślnie zaimportowano postępy użytkownika: " + data.user.username);
-          }
-
-          if (!localStorage.getItem("uid")) {
-            const firstId = Object.keys(profiles)[0];
-            if (firstId) {
-              localStorage.setItem("uid", firstId);
-              localStorage.setItem("uname", profiles[firstId].user.username);
-              localStorage.setItem("uxp", profiles[firstId].user.xp || 0);
+            // Sync missing achievements from initial_progress.json
+            if (data.achievements && data.achievements.length > 0) {
+              const localAch = new Set(
+                (await this.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id)
+              );
+              const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
+              if (toAdd.length > 0) {
+                console.log(`Przywracanie ${toAdd.length} osiągnięć dla ${data.user.username}:`, toAdd.map(a => a.badge_id));
+                await this.db.achievements.bulkAdd(toAdd.map(a => ({
+                  user_id: uid,
+                  badge_id: a.badge_id,
+                  earned_at: a.earned_at || new Date().toISOString()
+                })));
+              }
             }
           }
-        } else {
-          console.error("Nie znaleziono initial_progress.json, status:", resProg.status);
         }
-      } catch (err) {
-        console.error("Błąd importu postępów:", err);
-      }
 
-      // Opcjonalne czyszczenie lokalnej bazy na wypadek starych kont (zostawiamy tylko Adrian i Madzia)
-      try {
-        const allLocalUsers = await this.db.users.toArray();
-        for (const u of allLocalUsers) {
-          const nameLower = u.username.toLowerCase();
-          if (nameLower !== "adrian" && nameLower !== "madzia") {
-            const uid = u.id;
-            console.log(`Usuwanie starego konta: ${u.username} (ID: ${uid})`);
-            await this.db.users.delete(uid);
-            await this.db.words.where({ user_id: uid }).delete();
-            await this.db.sessions.where({ user_id: uid }).delete();
-            await this.db.streak.where({ user_id: uid }).delete();
-            await this.db.achievements.where({ user_id: uid }).delete();
-            await this.db.skipped_coca_words.where({ user_id: uid }).delete();
-            await this.db.srs_cards.where({ user_id: uid }).delete();
+        if (!localStorage.getItem("uid")) {
+          const firstId = Object.keys(profiles)[0];
+          if (firstId) {
+            localStorage.setItem("uid", firstId);
+            localStorage.setItem("uname", profiles[firstId].user.username);
+            localStorage.setItem("uxp", profiles[firstId].user.xp || 0);
           }
         }
-      } catch (err) {
-        console.error("Błąd podczas czyszczenia starych kont:", err);
       }
-
-      localStorage.setItem(initFlag, "1");
+    } catch (err) {
+      console.error("Błąd automatycznego synchro kont:", err);
     }
+
+    // 3. Sprawdź i załaduj misje dzienne oraz słowo dnia na dzisiaj
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const uid = parseInt(localStorage.getItem("uid")) || 1;
+    await this.ensureDailyQuests(uid, todayStr);
+    await this.ensureWordOfDay(todayStr);
+
+    this.isInitialized = true;
+    console.log("Lokalna baza danych gotowa!");
+  },
+
+  // Pomocnicza funkcja do importu profilu użytkownika
+  async importUserProfile(uid, data) {
+    await this.db.users.put({
+      id: uid,
+      username: data.user.username,
+      xp: data.user.xp || 0,
+      level: data.user.level || "Beginner 🌱",
+      created_at: data.user.created_at || new Date().toISOString()
+    });
+
+    if (data.words && data.words.length > 0) {
+      const mappedWords = data.words.map(w => ({
+        word: w.word,
+        translation: w.translation,
+        status: w.status,
+        source: w.source || "coca",
+        user_id: uid,
+        added_date: w.added_date || new Date().toISOString(),
+        last_reviewed: w.last_reviewed || null,
+        review_count: w.review_count || 0,
+        correct_count: w.correct_count || 0,
+        learned_at: w.learned_at || null,
+        frequency_rank: w.frequency_rank || 9999
+      }));
+      await this.db.words.bulkAdd(mappedWords);
+    }
+
+    if (data.sessions && data.sessions.length > 0) {
+      const mappedSessions = data.sessions.map(s => ({
+        user_id: uid,
+        session_date: s.session_date,
+        exercise_type: s.exercise_type,
+        words_practiced: s.words_practiced,
+        correct: s.correct,
+        duration_sec: s.duration_sec,
+        xp_earned: s.xp_earned
+      }));
+      await this.db.sessions.bulkAdd(mappedSessions);
+    }
+
+    if (data.streak) {
+      await this.db.streak.put({
+        user_id: uid,
+        current_streak: data.streak.current_streak || 0,
+        longest_streak: data.streak.longest_streak || 0,
+        last_activity: data.streak.last_activity || null
+      });
+    }
+
+    if (data.achievements && data.achievements.length > 0) {
+      const mappedAch = data.achievements.map(a => ({
+        user_id: uid,
+        badge_id: a.badge_id,
+        earned_at: a.earned_at || new Date().toISOString()
+      }));
+      await this.db.achievements.bulkAdd(mappedAch);
+    }
+
+    if (data.skipped_coca_words && data.skipped_coca_words.length > 0) {
+      const mappedSkip = data.skipped_coca_words.map(s => ({
+        user_id: uid,
+        word: s.word,
+        skipped_at: s.skipped_at || new Date().toISOString()
+      }));
+      await this.db.skipped_coca_words.bulkAdd(mappedSkip);
+    }
+
+    if (data.srs_cards && data.srs_cards.length > 0) {
+      const mappedSrs = data.srs_cards.map(s => ({
+        user_id: uid,
+        word_id: s.word_id,
+        word: s.word,
+        translation: s.translation,
+        ef: s.ef || 2.5,
+        interval: s.interval || 1,
+        repetitions: s.repetitions || 0,
+        next_review: s.next_review || new Date().toISOString().slice(0, 10),
+        last_review: s.last_review || null
+      }));
+      for (const card of mappedSrs) {
+        const localWord = await this.db.words.where({ user_id: uid, word: card.word }).first();
+        if (localWord) {
+          card.word_id = localWord.id;
+          await this.db.srs_cards.put(card);
+        }
+      }
+    }
+    console.log("Pomyślnie zaimportowano profil użytkownika: " + data.user.username);
+  },
 
     // 3. Sprawdź i załaduj misje dzienne oraz słowo dnia na dzisiaj
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -2752,7 +2752,8 @@ const Backup = {
         "achievements",
         "skipped_coca_words",
         "srs_cards",
-        "word_promotions"
+        "word_promotions",
+        "weekly_challenges"
       ];
       
       for (const table of tablesToExport) {
@@ -2822,16 +2823,17 @@ const Backup = {
           "achievements",
           "skipped_coca_words",
           "srs_cards",
-          "word_promotions"
+          "word_promotions",
+          "weekly_challenges"
         ];
         
-        // Wykonanie zapisu w transakcji Dexie
+        // Wykonanie zapisu w transakcji Dexie z użyciem bulkPut (bezpiecznego wprowadzania rekordów z ID)
         await DB.db.transaction("rw", tablesToRestore, async () => {
           for (const table of tablesToRestore) {
             if (backupData.tables[table]) {
               await DB.db[table].clear();
               if (backupData.tables[table].length > 0) {
-                await DB.db[table].bulkAdd(backupData.tables[table]);
+                await DB.db[table].bulkPut(backupData.tables[table]);
               }
             }
           }

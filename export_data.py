@@ -24,9 +24,9 @@ with open(coca_out_path, "w", encoding="utf-8") as f:
     json.dump(coca_words, f, ensure_ascii=False, indent=2)
 print(f"Wyeksportowano {len(coca_words)} słów COCA do {coca_out_path}")
 
-# 2. Eksport postępu wybranych użytkowników (Adrian i Madzia)
-print("Eksportowanie postępu wybranych użytkowników...")
-users_rows = conn.execute("SELECT id, username, xp, level FROM users WHERE LOWER(username) IN ('adrian', 'madzia')").fetchall()
+# 2. Eksport postępu wszystkich użytkowników
+print("Eksportowanie postępu wszystkich użytkowników...")
+users_rows = conn.execute("SELECT id, username, xp, level FROM users").fetchall()
 
 profiles = {}
 
@@ -82,10 +82,16 @@ for u_row in users_rows:
         "srs_cards": srs_cards
     }
 
+# Save to static/initial_progress.json
 progress_out_path = os.path.join(static_dir, "initial_progress.json")
 with open(progress_out_path, "w", encoding="utf-8") as f:
     json.dump(profiles, f, ensure_ascii=False, indent=2)
 
-print(f"Pomyślnie wyeksportowano {len(profiles)} profili do {progress_out_path}")
+# Save to root initial_progress.json
+root_progress_out_path = os.path.join(os.path.dirname(__file__), "initial_progress.json")
+with open(root_progress_out_path, "w", encoding="utf-8") as f:
+    json.dump(profiles, f, ensure_ascii=False, indent=2)
+
+print(f"Pomyślnie wyeksportowano {len(profiles)} profili do {progress_out_path} i {root_progress_out_path}")
 conn.close()
 print("Eksport zakończony pomyślnie!")

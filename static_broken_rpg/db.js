@@ -450,7 +450,7 @@ const DB = {
     }
 
     // 2. Import postępów użytkowników (szybki — użytkownicy, słowa, sesje)
-    const initFlag = "db_initialized_v4";
+    const initFlag = "db_initialized_v5";
     const cocaFlag = "db_coca_initialized_v4";
 
     if (!localStorage.getItem(initFlag)) {
@@ -2359,13 +2359,13 @@ const Backup = {
           "word_promotions"
         ];
         
-        // Wykonanie zapisu w transakcji Dexie
+        // Wykonanie zapisu w transakcji Dexie z użyciem bulkPut (bezpiecznego wprowadzania rekordów z ID)
         await DB.db.transaction("rw", tablesToRestore, async () => {
           for (const table of tablesToRestore) {
             if (backupData.tables[table]) {
               await DB.db[table].clear();
               if (backupData.tables[table].length > 0) {
-                await DB.db[table].bulkAdd(backupData.tables[table]);
+                await DB.db[table].bulkPut(backupData.tables[table]);
               }
             }
           }

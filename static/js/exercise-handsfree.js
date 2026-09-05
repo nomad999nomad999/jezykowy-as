@@ -163,7 +163,7 @@ Object.assign(Exercise, {
                 <div style="color:var(--text1);font-size:15px"><em>${sentenceRes.sentence}</em></div>
               `;
             }
-            if (sentenceRes && sentenceRes.sentence) {
+            if (sentenceRes && sentenceRes.sentence && !sentenceRes.is_fallback) {
               w.example_sentence = sentenceRes.sentence;
               w.example_sentence_pl = sentenceRes.sentence_pl;
               w.example_sentence_tip = sentenceRes.tip || "";

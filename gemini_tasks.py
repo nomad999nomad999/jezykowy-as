@@ -47,7 +47,7 @@ _CURATED_SENTENCES = {
 def _ask(prompt: str, max_retries: int = 2) -> str:
     """Wysyła prompt do Gemini z obsługą rate limit (429) i przełączaniem modeli."""
     import time
-    models = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-flash-latest"]
+    models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-flash-latest"]
     for model_name in models:
         for attempt in range(max_retries):
             try:
@@ -59,7 +59,7 @@ def _ask(prompt: str, max_retries: int = 2) -> str:
                 is_rate_limit = "429" in err_str or "quota" in err_str.lower() or "rate" in err_str.lower()
                 print(f"Gemini {model_name} attempt {attempt+1} failed: {e}")
                 if is_rate_limit:
-                    time.sleep(1.2 * (attempt + 1))
+                    time.sleep(1.5 * (attempt + 1))
                 else:
                     if attempt < max_retries - 1:
                         time.sleep(0.8)
@@ -105,7 +105,8 @@ def _smart_fallback_sentence(word: str, translation: str) -> dict:
         return {
             "sentence": sent,
             "sentence_pl": sent_pl,
-            "tip": f"{word} = {clean_tr}"
+            "tip": f"{word} = {clean_tr}",
+            "is_fallback": True
         }
 
     if w_lower in _CURATED_SENTENCES:
@@ -113,7 +114,8 @@ def _smart_fallback_sentence(word: str, translation: str) -> dict:
         return {
             "sentence": sent,
             "sentence_pl": sent_pl,
-            "tip": f"{word} = {clean_tr}"
+            "tip": f"{word} = {clean_tr}",
+            "is_fallback": True
         }
 
     # Contextual situational frames (real English contexts, NO meta-sentences!)
@@ -130,14 +132,15 @@ def _smart_fallback_sentence(word: str, translation: str) -> dict:
     return {
         "sentence": sent,
         "sentence_pl": sent_pl,
-        "tip": f"{word} = {clean_tr}"
+        "tip": f"{word} = {clean_tr}",
+        "is_fallback": True
     }
 
 
 def generate_example_sentence(word: str, translation: str) -> dict:
     """Generuje przykładowe zdanie – za każdym razem inny kontekst."""
     cache_key = f"{word.lower().strip()}:{translation.lower().strip()}"
-    if cache_key in _SENTENCE_CACHE:
+    if cache_key in _SENTENCE_CACHE and not _SENTENCE_CACHE[cache_key].get("is_fallback"):
         return _SENTENCE_CACHE[cache_key]
 
     ctx = random.choice(_CONTEXTS)
@@ -165,10 +168,12 @@ Example: {{"sentence": "She decided to investigate the mysterious noise in the a
     raw = _ask(prompt)
     parsed = _parse_json(raw)
     if parsed and isinstance(parsed, dict) and "sentence" in parsed and "sentence_pl" in parsed:
+        parsed["is_fallback"] = False
         _SENTENCE_CACHE[cache_key] = parsed
         return parsed
+    
+    # Return fallback without caching it in _SENTENCE_CACHE so future calls will retry Gemini
     fallback = _smart_fallback_sentence(word, translation)
-    _SENTENCE_CACHE[cache_key] = fallback
     return fallback
 
 
