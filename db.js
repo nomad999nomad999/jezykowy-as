@@ -628,6 +628,47 @@ const DB = {
     await this.ensureDailyQuests(uid, todayStr);
     await this.ensureWordOfDay(todayStr);
 
+
+    // 2b. Jednorazowe czyszczenie zlych zdan szablonowych zapisanych przez stara wersje
+    try {
+      const cleanKey = "fallback_sentences_cleaned_v2";
+      if (!localStorage.getItem(cleanKey)) {
+        const badPatterns = [
+          "professional approach to",
+          "discussed the impact of",
+          "pay attention to",
+          "clear understanding of",
+          "demonstrated a great example of",
+          "should focus on",
+          "meaning of the word",
+          "repeat the word",
+          "very important sentence with the word",
+          "tried to write",
+          "did not know how to translate",
+          "show me an example of how to use"
+        ];
+        const allWords = await this.db.words.toArray();
+        let cleaned = 0;
+        for (const w of allWords) {
+          if (w.example_sentence) {
+            const isBad = badPatterns.some(p => w.example_sentence.includes(p));
+            if (isBad) {
+              await this.db.words.update(w.id, {
+                example_sentence: null,
+                example_sentence_pl: null,
+                example_sentence_tip: null
+              });
+              cleaned++;
+            }
+          }
+        }
+        if (cleaned > 0) console.log("Wyczyszczono " + cleaned + " blednych zdan szablonowych z bazy.");
+        localStorage.setItem(cleanKey, "1");
+      }
+    } catch (err) {
+      console.warn("Blad czyszczenia zlych zdan:", err);
+    }
+
     this.isInitialized = true;
     console.log("Lokalna baza danych gotowa!");
   },

@@ -1,4 +1,4 @@
-const CACHE = 'eng-2026-08-15-v1';
+const CACHE = 'eng-2026-09-06-v2';
 const ASSETS = [
   './',
   'index.html',
@@ -53,7 +53,7 @@ self.addEventListener('fetch', e => {
   const url = e.request.url;
 
   // Network First for HTML, CSS and JS — guarantees fresh updates always load
-  if (url.includes('index.html') || url.endsWith('/') || url.includes('.css') || url.includes('.js')) {
+  if (url.includes('index.html') || url.endsWith('/') || url.includes('.css') || url.includes('.js') || url.includes('initial_progress.json')) {
     e.respondWith(
       fetch(e.request).then(resp => {
         if (resp.status === 200) {
