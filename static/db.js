@@ -2784,7 +2784,7 @@ const DB = {
 };
 
 const Backup = {
-  version: "2026.08.13",
+  version: "2026.09.06",
 
   async export() {
     try {
@@ -2847,74 +2847,61 @@ const Backup = {
     reader.onload = async (e) => {
       try {
         const backupData = JSON.parse(e.target.result);
-        
-        if (!backupData || backupData.app !== "Językowy AS" || !backupData.tables) {
-          alert("Błędny format pliku kopii zapasowej! Upewnij się, że wgrywasz plik wyeksportowany z tej aplikacji.");
+        if (!backupData) {
+          alert("Błędny plik JSON!");
           return;
         }
-        
-        const backupVersion = backupData.version || "1.0";
-        let versionWarning = "";
-        if (backupVersion !== this.version) {
-          versionWarning = `⚠️ Uwaga: Plik kopii zapasowej pochodzi z wersji ${backupVersion}, natomiast bieżąca wersja aplikacji to ${this.version}.\n`;
-        }
-        
-        const confirmRestore = confirm(
-          `Czy na pewno chcesz wczytać kopię zapasową z dnia ${new Date(backupData.timestamp).toLocaleString()}?\n` +
-          `Wersja kopii zapasowej: ${backupVersion}\n` +
-          versionWarning +
-          `⚠️ Bieżące dane w tej przeglądarce zostaną zastąpione danymi z pliku!`
-        );
-        
-        if (!confirmRestore) {
-          event.target.value = "";
-          return;
-        }
-        
-        const tablesToRestore = [
-          "users",
-          "words",
-          "sessions",
-          "streak",
-          "daily_quests",
-          "achievements",
-          "skipped_coca_words",
-          "srs_cards",
-          "word_promotions",
-          "weekly_challenges"
-        ];
-        
-        // Wykonanie zapisu w transakcji Dexie z użyciem bulkPut (bezpiecznego wprowadzania rekordów z ID)
-        await DB.db.transaction("rw", tablesToRestore, async () => {
-          for (const table of tablesToRestore) {
-            if (backupData.tables[table]) {
-              await DB.db[table].clear();
-              if (backupData.tables[table].length > 0) {
-                await DB.db[table].bulkPut(backupData.tables[table]);
+
+        // Typ 1: Pełny eksport aplikacji { app: "Językowy AS", tables: { ... } }
+        if (backupData.app === "Językowy AS" && backupData.tables) {
+          const tablesToRestore = [
+            "users", "words", "sessions", "streak", "daily_quests",
+            "achievements", "skipped_coca_words", "srs_cards",
+            "word_promotions", "weekly_challenges"
+          ];
+          
+          await DB.db.transaction("rw", tablesToRestore, async () => {
+            for (const table of tablesToRestore) {
+              if (backupData.tables[table]) {
+                await DB.db[table].clear();
+                if (backupData.tables[table].length > 0) {
+                  await DB.db[table].bulkPut(backupData.tables[table]);
+                }
               }
             }
+          });
+          
+          alert("✅ Kopia zapasowa aplikacji została pomyślnie wczytana!");
+          window.location.reload();
+          return;
+        }
+
+        // Typ 2: Plik postępów użytkownika (np. initial_progress.json)
+        let profiles = null;
+        if (backupData.user || backupData.words || backupData.achievements) {
+          const uid = (backupData.user && backupData.user.id) ? backupData.user.id : 1;
+          profiles = { [uid]: backupData };
+        } else if (typeof backupData === "object") {
+          profiles = backupData;
+        }
+
+        if (profiles) {
+          let importedUsers = 0;
+          for (const [userIdStr, data] of Object.entries(profiles)) {
+            if (data && data.user) {
+              const uid = parseInt(userIdStr) || data.user.id || 1;
+              await DB.importUserProfile(uid, data);
+              importedUsers++;
+            }
           }
-        });
-        
-        // Znajdź czy aktualny zalogowany użytkownik istnieje w zaimportowanej kopii
-        const currentUname = typeof Session !== 'undefined' ? Session.username : null;
-        let matchedUser = null;
-        if (currentUname && backupData.tables.users) {
-          matchedUser = backupData.tables.users.find(u => u.username.toLowerCase() === currentUname.toLowerCase());
+          if (importedUsers > 0) {
+            alert(`✅ Pomyślnie zaimportowano postępy dla ${importedUsers} profilu(i)!`);
+            window.location.reload();
+            return;
+          }
         }
-        
-        alert("Kopia zapasowa wczytana pomyślnie! Aplikacja zostanie odświeżona.");
-        
-        if (matchedUser && typeof Session !== 'undefined') {
-          // Zachowaj zalogowanego użytkownika
-          Session.save(matchedUser.id, matchedUser.username, matchedUser.xp);
-        } else if (typeof Session !== 'undefined') {
-          // Jeśli profil nie istnieje w zaimportowanej kopii, wyloguj
-          Session.clear();
-        }
-        
-        window.location.reload();
-        
+
+        alert("Błędny format pliku kopii zapasowej!");
       } catch (err) {
         console.error("Błąd importu kopii zapasowej:", err);
         alert("Wystąpił błąd podczas wczytywania pliku: " + err.message);
@@ -2923,6 +2910,67 @@ const Backup = {
       }
     };
     reader.readAsText(file);
+  },
+
+  async restoreDefaultProgress() {
+    try {
+      const btn = event?.target;
+      if (btn) btn.textContent = "⏳ Pobieranie postępów...";
+
+      const res = await fetch("initial_progress.json?t=" + Date.now());
+      if (!res.ok) throw new Error("Nie udało się pobrać pliku z serwera");
+      const profiles = await res.json();
+      
+      let count = 0;
+      for (const [userIdStr, data] of Object.entries(profiles)) {
+        const uid = parseInt(userIdStr);
+        if (data && data.user) {
+          // Put/Update User
+          await DB.db.users.put({
+            id: uid,
+            username: data.user.username,
+            xp: data.user.xp || 0,
+            level: data.user.level || "Beginner 🌱",
+            created_at: data.user.created_at || new Date().toISOString()
+          });
+
+          // Put/Update Achievements
+          if (data.achievements && data.achievements.length > 0) {
+            const localAch = new Set((await DB.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id));
+            const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
+            if (toAdd.length > 0) {
+              await DB.db.achievements.bulkAdd(toAdd.map(a => ({
+                user_id: uid,
+                badge_id: a.badge_id,
+                earned_at: a.earned_at || new Date().toISOString()
+              })));
+            }
+          }
+
+          // Streak
+          if (data.streak) {
+            await DB.db.streak.put({
+              user_id: uid,
+              current_streak: data.streak.current_streak || 0,
+              longest_streak: data.streak.longest_streak || 0,
+              last_activity: data.streak.last_activity || null
+            });
+          }
+
+          count++;
+        }
+      }
+
+      // Automatically evaluate any other earned badges
+      const currentUid = parseInt(localStorage.getItem("uid")) || 1;
+      await DB.checkAndAwardBadges(currentUid);
+
+      alert("✅ Pomyślnie zsynchronizowano postępy i osiągnięcia! Strona zostanie odświeżona.");
+      window.location.reload();
+    } catch(err) {
+      console.error("Błąd odzyskiwania:", err);
+      alert("❌ Wystąpił błąd odzyskiwania postępów: " + err.message);
+    }
   }
 };
 

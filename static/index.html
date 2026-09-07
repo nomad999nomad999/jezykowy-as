@@ -537,11 +537,12 @@
 
       <!-- Kopia zapasowa -->
       <div class="stats-section-card">
-        <h3 class="stats-section-title" style="margin-bottom: 6px;">💾 Kopia zapasowa</h3>
-        <p style="color:var(--text3);font-size:12px;margin-bottom:12px">Pobierz swoje postępy do pliku lub wczytaj je z pliku kopii.</p>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-primary" onclick="Backup.export()" style="flex:1;width:auto;padding:10px;font-size:13px">📥 Pobierz kopię</button>
-          <button class="btn btn-outline" onclick="document.getElementById('backupInput').click()" style="flex:1;width:auto;padding:10px;font-size:13px">📤 Wczytaj kopię</button>
+        <h3 class="stats-section-title" style="margin-bottom: 6px;">💾 Kopia zapasowa & Synchronizacja</h3>
+        <p style="color:var(--text3);font-size:12px;margin-bottom:12px">Pobierz swoje postępy do pliku, wczytaj dowolny plik (.json) lub zsynchronizuj osiągnięcia z serwera.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="Backup.export()" style="flex:1;min-width:120px;padding:10px;font-size:13px">📥 Pobierz kopię</button>
+          <button class="btn btn-outline" onclick="document.getElementById('backupInput').click()" style="flex:1;min-width:120px;padding:10px;font-size:13px">📤 Wczytaj plik (.json)</button>
+          <button class="btn btn-outline" onclick="Backup.restoreDefaultProgress()" style="flex:100%;padding:10px;font-size:13px;margin-top:6px;border-color:var(--accent);color:var(--accent);font-weight:600">🔄 Przywróć osiągnięcia i XP z serwera</button>
           <input type="file" id="backupInput" style="display:none" accept=".json" onchange="Backup.import(event)">
         </div>
       </div>
