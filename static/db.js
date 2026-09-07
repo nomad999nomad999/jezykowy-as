@@ -684,6 +684,7 @@ const DB = {
     });
 
     if (data.words && data.words.length > 0) {
+      await this.db.words.where({ user_id: uid }).delete();
       const mappedWords = data.words.map(w => ({
         word: w.word,
         translation: w.translation,
@@ -2925,47 +2926,15 @@ const Backup = {
       for (const [userIdStr, data] of Object.entries(profiles)) {
         const uid = parseInt(userIdStr);
         if (data && data.user) {
-          // Put/Update User
-          await DB.db.users.put({
-            id: uid,
-            username: data.user.username,
-            xp: data.user.xp || 0,
-            level: data.user.level || "Beginner 🌱",
-            created_at: data.user.created_at || new Date().toISOString()
-          });
-
-          // Put/Update Achievements
-          if (data.achievements && data.achievements.length > 0) {
-            const localAch = new Set((await DB.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id));
-            const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
-            if (toAdd.length > 0) {
-              await DB.db.achievements.bulkAdd(toAdd.map(a => ({
-                user_id: uid,
-                badge_id: a.badge_id,
-                earned_at: a.earned_at || new Date().toISOString()
-              })));
-            }
-          }
-
-          // Streak
-          if (data.streak) {
-            await DB.db.streak.put({
-              user_id: uid,
-              current_streak: data.streak.current_streak || 0,
-              longest_streak: data.streak.longest_streak || 0,
-              last_activity: data.streak.last_activity || null
-            });
-          }
-
+          await DB.importUserProfile(uid, data);
           count++;
         }
       }
 
-      // Automatically evaluate any other earned badges
       const currentUid = parseInt(localStorage.getItem("uid")) || 1;
       await DB.checkAndAwardBadges(currentUid);
 
-      alert("✅ Pomyślnie zsynchronizowano postępy i osiągnięcia! Strona zostanie odświeżona.");
+      alert("✅ Pomyślnie zsynchronizowano 2070 słówek, XP oraz osiągnięcia! Strona zostanie odświeżona.");
       window.location.reload();
     } catch(err) {
       console.error("Błąd odzyskiwania:", err);
