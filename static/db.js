@@ -1082,9 +1082,14 @@ const DB = {
       ["classified_50",    "📚", "Pięćdziesiątka",       "50 słów sklasyfikowanych"],
       ["classified_200",   "📖", "Bibliofil",            "200 słów sklasyfikowanych"],
       ["classified_500",   "🎓", "Słownikarz",           "500 słów sklasyfikowanych"],
+      ["classified_1000",  "🏛️", "Tysiącznik",           "1000 słów sklasyfikowanych"],
       ["learned_10",       "⭐", "Pierwsze kroki",       "10 słów w kategorii Znam"],
       ["learned_100",      "🏅", "Setka",                "100 słów w kategorii Znam"],
+      ["learned_300",      "📜", "Leksykograf",          "300 słów w kategorii Znam"],
       ["learned_500",      "🏆", "Półfinalista",         "500 słów w kategorii Znam"],
+      ["learned_600",      "💎", "Znawca",               "600 słów w kategorii Znam"],
+      ["learned_900",      "👑", "Mistrz Słownictwa",    "900 słów w kategorii Znam"],
+      ["learned_1000",     "🌟", "Tysiąc Znam",          "1000 słów w kategorii Znam"],
       ["top100_complete",  "👑", "TOP 100",              "Znasz wszystkie słowa z TOP 100 COCA"],
       ["streak_3",         "🔥", "Seria 3 dni",          "3 dni nauki z rzędu"],
       ["streak_7",         "🔥🔥", "Tygodnik",           "7 dni nauki z rzędu"],
@@ -1120,9 +1125,14 @@ const DB = {
       "classified_50":   classified >= 50,
       "classified_200":  classified >= 200,
       "classified_500":  classified >= 500,
+      "classified_1000": classified >= 1000,
       "learned_10":      znam >= 10,
       "learned_100":     znam >= 100,
+      "learned_300":     znam >= 300,
       "learned_500":     znam >= 500,
+      "learned_600":     znam >= 600,
+      "learned_900":     znam >= 900,
+      "learned_1000":    znam >= 1000,
       "top100_complete": top100Total > 0 && top100Known >= top100Total,
       "streak_3":        streakVal >= 3,
       "streak_7":        streakVal >= 7,
@@ -1978,6 +1988,7 @@ const DB = {
 
       // 29. GET /api/achievements
       if (method === "GET" && path === "/api/achievements") {
+        await this.checkAndAwardBadges(userId);
         const earned = new Set((await this.db.achievements.where({ user_id: userId }).toArray()).map(a => a.badge_id));
         const earnedAtMap = {};
         const listEarned = await this.db.achievements.where({ user_id: userId }).toArray();
@@ -1990,9 +2001,14 @@ const DB = {
           ["classified_50",    "📚", "Pięćdziesiątka",       "50 słów sklasyfikowanych"],
           ["classified_200",   "📖", "Bibliofil",            "200 słów sklasyfikowanych"],
           ["classified_500",   "🎓", "Słownikarz",           "500 słów sklasyfikowanych"],
+          ["classified_1000",  "🏛️", "Tysiącznik",           "1000 słów sklasyfikowanych"],
           ["learned_10",       "⭐", "Pierwsze kroki",       "10 słów w kategorii Znam"],
           ["learned_100",      "🏅", "Setka",                "100 słów w kategorii Znam"],
+          ["learned_300",      "📜", "Leksykograf",          "300 słów w kategorii Znam"],
           ["learned_500",      "🏆", "Półfinalista",         "500 słów w kategorii Znam"],
+          ["learned_600",      "💎", "Znawca",               "600 słów w kategorii Znam"],
+          ["learned_900",      "👑", "Mistrz Słownictwa",    "900 słów w kategorii Znam"],
+          ["learned_1000",     "🌟", "Tysiąc Znam",          "1000 słów w kategorii Znam"],
           ["top100_complete",  "👑", "TOP 100",              "Znasz wszystkie słowa z TOP 100 COCA"],
           ["streak_3",         "🔥", "Seria 3 dni",          "3 dni nauki z rzędu"],
           ["streak_7",         "🔥🔥", "Tygodnik",           "7 dni nauki z rzędu"],
