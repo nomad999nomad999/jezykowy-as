@@ -2930,6 +2930,28 @@ const Backup = {
       console.error("Błąd odzyskiwania:", err);
       alert("❌ Wystąpił błąd odzyskiwania postępów: " + err.message);
     }
+  },
+
+  async clearCacheAndReset() {
+    if (!confirm("Czy na pewno chcesz wyczyścić pamięć podręczną (Cache) i wymusić pobranie najnowszej wersji?")) return;
+    try {
+      if ('serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        for (let registration of registrations) {
+          await registration.unregister();
+        }
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        for (let key of keys) {
+          await caches.delete(key);
+        }
+      }
+      alert("✅ Pamięć podręczna została wyczyszczona! Pobieranie najnowszych skryptów...");
+      window.location.reload(true);
+    } catch(err) {
+      alert("Błąd czyszczenia pamięci podręcznej: " + err.message);
+    }
   }
 };
 

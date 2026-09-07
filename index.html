@@ -519,6 +519,7 @@
           <button class="btn btn-primary" onclick="Backup.export()" style="flex:1;min-width:120px;padding:10px;font-size:13px">📥 Pobierz kopię</button>
           <button class="btn btn-outline" onclick="document.getElementById('backupInput').click()" style="flex:1;min-width:120px;padding:10px;font-size:13px">📤 Wczytaj plik (.json)</button>
           <button class="btn btn-outline" onclick="Backup.restoreDefaultProgress()" style="flex:100%;padding:10px;font-size:13px;margin-top:6px;border-color:var(--accent);color:var(--accent);font-weight:600">🔄 Przywróć osiągnięcia i XP z serwera</button>
+          <button class="btn btn-outline" onclick="Backup.clearCacheAndReset()" style="flex:100%;padding:10px;font-size:13px;margin-top:6px;border-color:var(--border);color:var(--text2)">🧹 Wyczyść pamięć podręczną telefonu (Cache Reset)</button>
           <input type="file" id="backupInput" style="display:none" accept=".json" onchange="Backup.import(event)">
         </div>
       </div>
