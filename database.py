@@ -157,10 +157,52 @@ def create_user(username):
             return None
 
 def ensure_adrian():
-    """Upewnia się że konto Adrian (user_id=1) istnieje i mapuje na stare dane."""
+    """Upewnia się że konto Adrian (user_id=1) i inni użytkownicy mają aktualne dane z initial_progress.json."""
+    import json
+    json_path = os.path.join(os.path.dirname(__file__), "initial_progress.json")
+    
     with get_conn() as conn:
-        row = conn.execute("SELECT id FROM users WHERE id=1").fetchone()
-        if not row:
+        row = conn.execute("SELECT xp FROM users WHERE id=1").fetchone()
+        current_xp = row["xp"] if row else -1
+        
+        # Jeśli brak użytkownika lub ma stary stan XP (<32579), zasiej dane z initial_progress.json
+        if current_xp < 32579 and os.path.exists(json_path):
+            try:
+                with open(json_path, 'r', encoding='utf-8') as f:
+                    profiles = json.load(f)
+                
+                for uid_str, data in profiles.items():
+                    uid = int(uid_str)
+                    u = data.get('user', {})
+                    if u:
+                        conn.execute("INSERT OR REPLACE INTO users (id, username, xp, level, created_at) VALUES (?, ?, ?, ?, ?)",
+                                     (uid, u.get('username'), u.get('xp', 0), u.get('level', 'Beginner 🌱'), u.get('created_at')))
+                    
+                    streak = data.get('streak', {})
+                    if streak:
+                        conn.execute("INSERT OR REPLACE INTO streak (user_id, current_streak, longest_streak, last_activity) VALUES (?, ?, ?, ?)",
+                                     (uid, streak.get('current_streak', 0), streak.get('longest_streak', 0), streak.get('last_activity')))
+                    
+                    words = data.get('words', [])
+                    for w in words:
+                        conn.execute("""INSERT OR REPLACE INTO words 
+                                     (id, user_id, word, translation, status, source, added_date, last_reviewed, review_count, correct_count, learned_at, frequency_rank)
+                                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                  (w.get('id'), uid, w['word'], w.get('translation',''), w.get('status','NIE_ZNAM'), w.get('source', 'coca'),
+                                   w.get('added_date'), w.get('last_reviewed'), w.get('review_count', 0), w.get('correct_count', 0),
+                                   w.get('learned_at'), w.get('frequency_rank', 9999)))
+
+                    achs = data.get('achievements', [])
+                    for a in achs:
+                        conn.execute("INSERT OR REPLACE INTO achievements (user_id, badge_id, earned_at) VALUES (?, ?, ?)",
+                                     (uid, a.get('badge_id'), a.get('earned_at')))
+                conn.commit()
+                print("[Database] Pomyślnie załadowano postępy z initial_progress.json do SQLite DB!")
+            except Exception as e:
+                print(f"[Database] Błąd ładowania initial_progress.json: {e}")
+        
+        row_after = conn.execute("SELECT id FROM users WHERE id=1").fetchone()
+        if not row_after:
             conn.execute("INSERT INTO users (id, username) VALUES (1, 'Adrian')")
             conn.execute("INSERT OR IGNORE INTO streak (user_id,current_streak,longest_streak) VALUES (1,0,0)")
 
