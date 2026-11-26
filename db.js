@@ -2775,7 +2775,7 @@ const DB = {
 };
 
 const Backup = {
-  version: "2026.09.06",
+  version: "2026.11.26",
 
   async export() {
     try {
