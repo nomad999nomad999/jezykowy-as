@@ -155,6 +155,7 @@ Object.assign(Exercise, {
     // Compare ignoring trailing punctuation and case
     const normalize = s => s.toLowerCase().replace(/[.,!?;:]+$/, '').trim();
     const isCorrect = normalize(userSentence) === normalize(correct);
+    this.recordAnswer(isCorrect);
 
     const fb = document.getElementById('sbFeedback');
     const area = document.getElementById('sbAnswerArea');

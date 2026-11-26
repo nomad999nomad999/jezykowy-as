@@ -1,8 +1,10 @@
 Object.assign(Exercise, {
   /* ─ SUPER QUIZ (Combined Fiszki + Wybór + Audio) ─ */
   async startSuperQuiz() {
+    const token = this._sessionToken;
     if (this.sqTimeout) { clearTimeout(this.sqTimeout); this.sqTimeout = null; }
     this.data = await API.get('/api/exercise/multiple_choice');
+    if (this._sessionToken !== token) return;
     this.idx = 0; this.total = this.data.length; this.startTime = Date.now();
     if (!this.data.length) {
       document.getElementById('modalBody').innerHTML = '<p style="text-align:center;padding:40px;color:var(--text2)">Brak słów do ćwiczeń! Sklasyfikuj najpierw nowe słówka w zakładce "Nowe".</p>';
@@ -42,8 +44,10 @@ Object.assign(Exercise, {
             <div>💬 ${sentenceHtml}</div>
             <button class="sq-speak-sentence-btn" title="Odsłuchaj zdanie" onclick="Speech.speak('${safeSentenceForSpeech}'); event.stopPropagation();">🔊 Słuchaj</button>
           </div>
-          <div class="sq-sentence-pl">🇵🇱 ${w.example_sentence_pl || ''}</div>
-          ${w.example_sentence_tip ? `<div class="sq-sentence-tip">💡 ${w.example_sentence_tip}</div>` : ''}
+          <div id="sqStaticSpoiler" class="hidden">
+            <div class="sq-sentence-pl">🇵🇱 ${w.example_sentence_pl || ''}</div>
+            ${w.example_sentence_tip ? `<div class="sq-sentence-tip">💡 ${w.example_sentence_tip}</div>` : ''}
+          </div>
         </div>
       `;
     }
@@ -92,6 +96,7 @@ Object.assign(Exercise, {
   },
 
   async sqLoadSentence(word, translation, idx) {
+    const token = this._sessionToken;
     const container = document.getElementById(`sqSentence-${idx}`);
     if (!container) return;
 
@@ -108,6 +113,7 @@ Object.assign(Exercise, {
 
     try {
       const data = await API.get(`/api/gemini/sentence?word=${encodeURIComponent(word)}&translation=${encodeURIComponent(translation || '')}`);
+      if (this._sessionToken !== token) return;
       
       let sentenceHtml = data.sentence || '';
       if (word && sentenceHtml) {
@@ -142,7 +148,10 @@ Object.assign(Exercise, {
 
   sqAnswer(chosen, correct, wordId, optionIdx) {
     const ok = chosen === correct;
-    if (ok) this.score++;
+    if (ok) { this.score++; this.setScore(); }
+    this.recordAnswer(ok);
+    const spoiler = document.getElementById('sqStaticSpoiler');
+    if (spoiler) spoiler.classList.remove('hidden');
     
     // Highlight choices
     const chosenBtn = document.getElementById('sqo' + optionIdx);
@@ -152,10 +161,11 @@ Object.assign(Exercise, {
       document.querySelectorAll('#sqOptions .mc-option').forEach(b => {
         if (b.textContent.trim() === correct) b.classList.add('correct');
       });
-      // Automatycznie wygeneruj zdanie przy błędnej odpowiedzi, jeśli jeszcze nie zostało wygenerowane
+      // Automatycznie wygeneruj zdanie przy błędnej odpowiedzi, jeśli nie ma żadnego zdania na karcie
       const w = this.data[this.idx];
       const container = document.getElementById(`sqSentence-${this.idx}`);
-      if (w && container && !container.querySelector('.sq-sentence-box')) {
+      const hasStatic = !!document.querySelector('.sq-static-sentence-box');
+      if (w && container && !hasStatic && !container.querySelector('.sq-sentence-box')) {
         this.sqLoadSentence(w.word, w.translation, this.idx);
       }
     }
@@ -340,6 +350,7 @@ Object.assign(Exercise, {
   qcAnswer(chosen, correct, wordId, optionIdx) {
     const ok = chosen === correct;
     this.total++;
+    this.recordAnswer(ok);
     
     const chosenBtn = document.getElementById('qco' + optionIdx);
     if (chosenBtn) chosenBtn.classList.add(ok ? 'correct' : 'wrong');

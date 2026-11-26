@@ -23,7 +23,8 @@ async function startApp() {
   if (stats) {
     document.getElementById('xpDisplay').textContent = (stats.xp || 0) + ' XP';
     const streakEl = document.getElementById('streakBadge');
-    if (streakEl) streakEl.textContent = '🔥 ' + (stats.streak?.current_streak || stats.streak || 0);
+    const streakVal = (stats.streak && typeof stats.streak === 'object') ? (stats.streak.current_streak ?? 0) : (stats.streak ?? 0);
+    if (streakEl) streakEl.textContent = '🔥 ' + streakVal;
   }
 
   // Load non-blocking

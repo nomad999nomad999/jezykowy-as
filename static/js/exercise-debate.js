@@ -56,6 +56,7 @@ Object.assign(Exercise, {
   },
 
   async _debateInitSession(topic, stance = 'FOR') {
+    const token = this._sessionToken;
     document.getElementById('modalBody').innerHTML = `
       <div style="text-align:center;padding:40px">
         <div class="spinner" style="margin:auto"></div>
@@ -64,6 +65,7 @@ Object.assign(Exercise, {
 
     try {
       const data = await API.get(`/api/exercise/debate/init?topic=${encodeURIComponent(topic)}&stance=${encodeURIComponent(stance)}`);
+      if (this._sessionToken !== token) return;
       this._debateTopic = data.topic || topic;
       this._debateAiStance = data.ai_stance || "Anti Stance";
       this._debateKeyVocab = data.key_vocab || [];
@@ -91,12 +93,15 @@ Object.assign(Exercise, {
 
     const chatHtml = this._debateHistory.map(m => {
       const isBot = m.role === 'bot';
+      const msgHtml = (isBot && typeof GameFX !== 'undefined')
+        ? GameFX.formatClickableText(m.text)
+        : m.text;
       return `
         <div class="chat-msg-wrapper ${isBot ? 'msg-bot' : 'msg-user'}">
           <div class="chat-avatar">${isBot ? '⚖️' : '👤'}</div>
           <div class="chat-bubble-container">
             <div class="chat-bubble">
-              ${m.text}
+              ${msgHtml}
               ${m.text_pl ? `<div style="font-size:11px;color:var(--text3);margin-top:6px;border-top:1px dashed var(--border);padding-top:4px">🇵🇱 ${m.text_pl}</div>` : ''}
             </div>
             ${m.feedback ? `
@@ -125,7 +130,7 @@ Object.assign(Exercise, {
             <strong style="color:var(--text1);font-size:13px">⚖️ ${this._debateTopic}</strong>
             <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:var(--amber-dim);color:var(--amber);font-weight:600">Runda ${this._debateTurn}/${this._debateMaxTurns}</span>
           </div>
-          <div style="font-size:11px;color:var(--text3)">Słownictwo do wykorzystania w debacie:</div>
+          <div style="font-size:11px;color:var(--text3)">Słownictwo do wykorzystania w debacie <span style="opacity:0.75">(kliknij dowolne słowo w tekście AI → 📌 SRS)</span>:</div>
           <div class="dialogue-words-row" style="margin-top:4px">${vocabHtml || '—'}</div>
         </div>
 
@@ -265,8 +270,14 @@ Object.assign(Exercise, {
   },
 
   async _debateSubmitReply() {
+    const input = document.getElementById('debateManualInput');
+    if (input && input.style.display !== 'none' && input.value.trim()) {
+      this._lastDebateTranscript = input.value.trim();
+      input.value = '';
+    }
     const text = this._lastDebateTranscript;
     if (!text) return;
+    this._lastDebateTranscript = '';
 
     this._debateStopListening();
 

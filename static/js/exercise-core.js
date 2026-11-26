@@ -10,15 +10,20 @@ function reclassifyBar(wordId, word) {
 
 /* ── Exercises ── */
 const Exercise = {
-  type: null, data: [], idx: 0, score: 0, total: 0, startTime: 0, xpEarned: 0,
+  type: null, data: [], idx: 0, score: 0, total: 0, startTime: 0, xpEarned: 0, _sessionToken: 0,
+  combo: 0, maxCombo: 0, comboBonusXp: 0,
 
   async start(type) {
-    this.type = type; this.idx = 0; this.score = 0; this.xpEarned = 0;
-    const titles = { super_quiz:'🏆 Super-Quiz', flashcards:'🎴 Fiszki', multiple_choice:'🎯 Wybór wielokrotny', fill_blank:'✍️ Uzupełnij lukę (ABCD)', match_pairs:'🔗 Dopasuj pary', speed_round:'⚡ Speed Round', context:'🧩 Kontekst AI', audio_quiz:'🔊 Audio Quiz', srs:'🧠 Powtórka SRS', hands_free:'🎧 Audionauka', quick_challenge:'⚡ Szybkie Wyzwanie', sentence_builder:'🔤 Budowanie zdań', daily_fact:'🧪 Ciekawostka Dnia', rpg_adventure:'⚔️ Przygoda RPG z AI', dialogue:'💬 Symulator Dialogu', voice_coach:'🎙️ Trener Wymowy AI', sentence_translation:'🗣️💬 Tłumaczenie Zdań', debate_it:'⚖️ Debate It! - Debata AI' };
+    this._sessionToken++;
+    this.type = type; this.idx = 0; this.score = 0; this.total = 0; this.data = []; this.xpEarned = 0;
+    this.combo = 0; this.maxCombo = 0; this.comboBonusXp = 0;
+    this.setScore();
+    const titles = { super_quiz:'🏆 Super-Quiz', flashcards:'🎴 Fiszki', multiple_choice:'🎯 Wybór wielokrotny', fill_blank:'✍️ Uzupełnij lukę (ABCD)', match_pairs:'🔗 Dopasuj pary', speed_round:'⚡ Speed Round', context:'🧩 Kontekst AI', audio_quiz:'🔊 Audio Quiz', srs:'🧠 Powtórka SRS', hands_free:'🎧 Audionauka', quick_challenge:'⚡ Szybkie Wyzwanie', sentence_builder:'🔤 Budowanie zdań', daily_fact:'🧪 Ciekawostka Dnia', rpg_adventure:'⚔️ Przygoda RPG z AI', dialogue:'💬 Symulator Dialogu', voice_coach:'🎙️ Trener Wymowy AI', sentence_translation:'🗣️💬 Tłumaczenie Zdań', debate_it:'⚖️ Debate It! - Debata AI', smart_mix:'⚡ Trening Dnia (Smart Mix)' };
     document.getElementById('modalTitle').textContent = titles[type] || type;
     document.getElementById('exerciseModal').classList.remove('hidden');
     document.getElementById('modalBody').innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></div>';
     if (type === 'super_quiz') await this.startSuperQuiz();
+    else if (type === 'smart_mix') await this.startSmartMix();
     else if (type === 'flashcards') await this.startFlashcards();
     else if (type === 'multiple_choice') await this.startMC();
     else if (type === 'fill_blank') await this.startFillBlank();
@@ -40,7 +45,11 @@ const Exercise = {
 
 
   async close() {
+    this._sessionToken++;
+    if (typeof GameFX !== 'undefined') GameFX.closePopover();
     if (this.sqTimeout) { clearTimeout(this.sqTimeout); this.sqTimeout = null; }
+    if (this.srsTimeout) { clearTimeout(this.srsTimeout); this.srsTimeout = null; }
+    if (this.smTimeout) { clearTimeout(this.smTimeout); this.smTimeout = null; }
     if (this.qcTimer) { clearInterval(this.qcTimer); this.qcTimer = null; }
     if (this.qcAnswerTimeout) { clearTimeout(this.qcAnswerTimeout); this.qcAnswerTimeout = null; }
     if (this.srTimer) { clearInterval(this.srTimer); this.srTimer = null; }
@@ -56,6 +65,7 @@ const Exercise = {
       // Pass accumulated xpEarned for SRS (earned per card), so sessions table records correct XP
       const sessionPayload = { type: this.type, words: this.total, correct: this.score, score: this.score, duration: dur };
       if (this.xpEarned > 0) sessionPayload.xp_earned = this.xpEarned;
+      if (this.comboBonusXp > 0) sessionPayload.combo_bonus = this.comboBonusXp;
       const res = await API.post('/api/session', sessionPayload);
       if (res && res.xp_earned) XP.show(res.xp_earned);
       let delayAcc = 0;
@@ -86,20 +96,45 @@ const Exercise = {
 
   setScore() { document.getElementById('modalScore').textContent = `${this.score}/${this.total}`; },
 
+  recordAnswer(ok) {
+    if (ok) {
+      this.combo = (this.combo || 0) + 1;
+      if (this.combo > (this.maxCombo || 0)) this.maxCombo = this.combo;
+      const bonus = (this.combo % 3 === 0) ? 2 : 0;
+      if (bonus > 0) this.comboBonusXp = (this.comboBonusXp || 0) + bonus;
+      if (typeof GameFX !== 'undefined') {
+        GameFX.playCorrect(this.combo);
+        if (this.combo >= 2) GameFX.showCombo(this.combo, bonus);
+      }
+    } else {
+      this.combo = 0;
+      if (typeof GameFX !== 'undefined') GameFX.playWrong();
+    }
+  },
+
   showResult(extra='') {
     if (this.sqTimeout) { clearTimeout(this.sqTimeout); this.sqTimeout = null; }
     if (this.srTimer) { clearInterval(this.srTimer); this.srTimer = null; }
     if (this.srAnswerTimeout) { clearTimeout(this.srAnswerTimeout); this.srAnswerTimeout = null; }
+    if (this.smTimeout) { clearTimeout(this.smTimeout); this.smTimeout = null; }
     if (this.type === 'hands_free') {
       this.releaseWakeLock();
     }
     const pct = this.total > 0 ? Math.round(this.score / this.total * 100) : 0;
     const emoji = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';
+    if (pct >= 80 && typeof GameFX !== 'undefined') {
+      GameFX.playFanfare();
+      GameFX.confetti(40);
+    }
+    const comboLine = (this.maxCombo >= 2)
+      ? `<div style="margin-top:8px;font-size:13px;color:var(--amber);font-weight:700">🔥 Najlepsze Combo: x${this.maxCombo}${this.comboBonusXp > 0 ? ` (+${this.comboBonusXp} XP bonus)` : ''}</div>`
+      : '';
     document.getElementById('modalBody').innerHTML = `
       <div class="result-screen">
         <div class="result-icon">${emoji}</div>
         <div class="result-score">${this.score}/${this.total}</div>
         <div class="result-label">${pct}% poprawnych${extra}</div>
+        ${comboLine}
         <button class="btn btn-primary" style="margin-top:24px" onclick="Exercise.start('${this.type}')">Zagraj ponownie</button>
         <button class="btn btn-outline" style="margin-top:8px" onclick="Exercise.close()">Zakończ</button>
       </div>`;

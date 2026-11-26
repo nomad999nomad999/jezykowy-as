@@ -1,6 +1,9 @@
 Object.assign(Exercise, {
   async startSRS() {
+    const token = this._sessionToken;
+    if (this.srsTimeout) { clearTimeout(this.srsTimeout); this.srsTimeout = null; }
     this.data = await API.get('/api/exercise/srs');
+    if (this._sessionToken !== token) return;
     this.idx = 0; this.score = 0; this.srsReviewed = 0; this.startTime = Date.now();
     if (!this.data.length) {
       document.getElementById('modalBody').innerHTML = `
@@ -61,7 +64,7 @@ Object.assign(Exercise, {
             ${repsBadge}
           </div>
           <div class="srs-word">${w.word}</div>
-          <button class="srs-speak" onclick="Speech.speak(\'${w.word.replace(/\'/g, "\\\'")}\')">\U0001f50a</button>
+          <button class="srs-speak" onclick="Speech.speak('${w.word.replace(/'/g, "\\'")}')">🔊</button>
           <p style="color:var(--text3);font-size:13px;margin-top:20px">Czy pamiętasz znaczenie?</p>
           <button class="btn srs-reveal-btn" id="srsReveal">Pokaż tłumaczenie</button>
         </div>
@@ -106,6 +109,7 @@ Object.assign(Exercise, {
   },
 
   async rateSRS(srsId, quality) {
+    const token = this._sessionToken;
     document.querySelectorAll('.srs-btn').forEach(b => b.disabled = true);
     const res = await API.post('/api/srs/result', { srs_id: srsId, quality });
     if (res && res.interval !== undefined) {
@@ -125,7 +129,10 @@ Object.assign(Exercise, {
       this.xpEarned = (this.xpEarned || 0) + cardXp; // accumulate for session record
       showXP('+' + cardXp + ' XP');
     }
-    setTimeout(() => { this.idx++; this.renderSRS(); }, 1200);
+    this.srsTimeout = setTimeout(() => {
+      if (this._sessionToken !== token) return;
+      this.idx++; this.renderSRS();
+    }, 1200);
   },
 
   showSRSResult() {

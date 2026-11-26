@@ -160,14 +160,21 @@
         </div>
       </div>
 
-      <!-- Duolingo Call to Action -->
+      <!-- Duolingo Call to Action: Trening Dnia (Smart Mix) -->
       <div class="main-action-card" id="mainActionCard" onclick="Home.startNextAction()">
         <div class="mac-content">
-          <div class="mac-title" id="macTitle">Rozpocznij naukę 🚀</div>
-          <div class="mac-subtitle" id="macSubtitle">Poznaj nowe słowa z bazy 3000 słów COCA</div>
+          <div class="mac-title" id="macTitle">⚡ Trening Dnia (Smart Mix)</div>
+          <div class="mac-subtitle" id="macSubtitle">Powtórki SRS + Szybki Quiz w 90 sekund • Bonus +25 XP</div>
           <div class="mac-progress-info" id="macProgressInfo">Sklasyfikowano: 0% bazy</div>
         </div>
         <div class="mac-play-btn">▶</div>
+      </div>
+
+      <!-- Szybkie skróty na Home -->
+      <div class="home-quick-pills">
+        <button class="home-quick-pill" onclick="Exercise.start('srs')">🧠 Powtórki <span id="homeQuickSrsCount"></span></button>
+        <button class="home-quick-pill" onclick="UI.goTo('classify')">📖 Nowe słowa</button>
+        <button class="home-quick-pill" onclick="Exercise.start('debate_it')">⚖️ Debata AI</button>
       </div>
 
       <!-- Misje Dzienne -->
@@ -345,7 +352,7 @@
         <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(6,182,212,0.12)); border-color: rgba(16,185,129,0.35);" onclick="Exercise.start('daily_fact')">
           <span class="ex-icon">🧪</span>
           <span class="ex-name">Ciekawostka Dnia</span>
-          <span class="ex-desc">Czytaj, poznaj słówka w kontekcie, odpowiedz na T/F</span>
+          <span class="ex-desc">Czytaj, poznaj słówka w kontekście, odpowiedz na T/F</span>
           <span class="ex-xp">+6-26 XP/sesja</span>
         </button>
         <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(124, 58, 237, 0.12)); border-color: rgba(124, 58, 237, 0.35);" onclick="Exercise.start('rpg_adventure')">
@@ -670,9 +677,13 @@
   </div>
   <div class="modal-body" style="padding-top:10px">
     <div style="margin-bottom:20px">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;border:1px solid var(--border)">
         <input type="checkbox" id="settingsGeminiEnabled" style="width:20px;height:20px;cursor:pointer">
         <label for="settingsGeminiEnabled" style="font-size:13px;font-weight:600;color:var(--text1);cursor:pointer">Włącz generowanie zdań przez AI</label>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;border:1px solid var(--border)">
+        <input type="checkbox" id="settingsSfxEnabled" style="width:20px;height:20px;cursor:pointer">
+        <label for="settingsSfxEnabled" style="font-size:13px;font-weight:600;color:var(--text1);cursor:pointer">🔊 Efekty dźwiękowe i fanfary w grach</label>
       </div>
       
       <div id="settingsGeminiKeySection">
@@ -695,7 +706,9 @@
 <script src="db.js"></script>
 <script src="auth.js"></script>
 <script src="ui.js"></script>
+<script src="js/game-fx.js"></script>
 <script src="js/exercise-core.js"></script>
+<script src="js/exercise-smartmix.js"></script>
 <script src="js/exercise-basic.js"></script>
 <script src="js/exercise-supquiz.js"></script>
 <script src="js/exercise-srs.js"></script>

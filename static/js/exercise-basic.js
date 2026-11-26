@@ -157,6 +157,7 @@ Object.assign(Exercise, {
     const val = input.value.trim().toLowerCase();
     const correct = w.word.trim().toLowerCase();
     const ok = val === correct;
+    this.recordAnswer(ok);
     
     input.disabled = true;
     const btn = resultEl.previousElementSibling.querySelector('button');
@@ -214,10 +215,12 @@ Object.assign(Exercise, {
     if (a.dataset.type !== b.dataset.type && a.dataset.pair === b.dataset.pair) {
       a.classList.remove('selected'); a.classList.add('matched'); b.classList.add('matched');
       this.mpMatched++; this.score++;
+      this.recordAnswer(true);
       this.mpSel = null;
       if (this.mpMatched === this.data.length) setTimeout(() => this.showResult(), 600);
     } else {
       a.classList.remove('selected'); a.classList.add('wrong-flash'); b.classList.add('wrong-flash');
+      this.recordAnswer(false);
       setTimeout(() => { a.classList.remove('wrong-flash'); b.classList.remove('wrong-flash'); }, 500);
       this.mpSel = null;
     }
@@ -271,6 +274,7 @@ Object.assign(Exercise, {
   srAnswer(chosen, correct, idx) {
     const ok = chosen === correct;
     if (ok) this.score++;
+    this.recordAnswer(ok);
     this.total++;
     const btns = document.querySelectorAll('.mc-option');
     if (btns[idx]) { btns[idx].classList.add(ok ? 'correct' : 'wrong'); btns[idx].disabled = true; }

@@ -119,17 +119,6 @@ Example: {"sentence": "She had no doubt about her decision.", "sentence_pl": "Ni
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
         });
-  let lastError = null;
-
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
 
         // 429 = rate limit – wait and retry on next model
         if (response.status === 429) {
@@ -762,16 +751,6 @@ const DB = {
       }
     }
     console.log("Pomyślnie zaimportowano profil użytkownika: " + data.user.username);
-  },
-
-    // 3. Sprawdź i załaduj misje dzienne oraz słowo dnia na dzisiaj
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const uid = parseInt(localStorage.getItem("uid")) || 1;
-    await this.ensureDailyQuests(uid, todayStr);
-    await this.ensureWordOfDay(todayStr);
-
-    this.isInitialized = true;
-    console.log("Lokalna baza danych gotowa!");
   },
 
   // Pomocniczy generator seeda deterministycznego
@@ -1820,12 +1799,14 @@ const DB = {
         else if (type === "audio_quiz") rate = 5;
         else if (type === "hands_free") rate = 2;
         else if (type === "quick_challenge") rate = 5;
+        else if (type === "smart_mix") rate = 6;
         else if (type === "srs") rate = 4; // SRS: per-card XP ~3-5, average 4
 
         // If frontend passes xp_earned directly (e.g. SRS accumulated), use it
+        const comboBonus = Math.min(50, Math.max(0, parseInt(data.combo_bonus) || 0));
         let xpEarned = (data.xp_earned !== undefined && data.xp_earned !== null)
-          ? data.xp_earned
-          : correct * rate;
+          ? Number(data.xp_earned) + comboBonus
+          : correct * rate + comboBonus;
 
         await this.db.sessions.add({
           user_id: userId,
@@ -2755,6 +2736,58 @@ const DB = {
           choices: stepData.choices
         };
       }
+      // 25b. POST /api/words/pin-srs
+      if (method === "POST" && path === "/api/words/pin-srs") {
+        const clean = (data.word || "").trim().toLowerCase();
+        if (!clean) return { error: "Brak słowa" };
+        let tr = (data.translation || "").trim();
+        const coca = await this.db.coca_words.where("word").equals(clean).first();
+        if (!tr && coca) tr = coca.translation || "";
+        const freqRank = coca ? (coca.frequency_rank || 9999) : 9999;
+        let existing = await this.db.words.where("[user_id+word]").equals([userId, clean]).first().catch(() => null);
+        if (!existing) {
+          existing = (await this.db.words.where("user_id").equals(userId).toArray()).find(w => (w.word || "").toLowerCase() === clean);
+        }
+        let wordId;
+        if (existing) {
+          wordId = existing.id;
+          if (!tr) tr = existing.translation || "";
+          if (existing.status === "ZNAM") {
+            await this.db.words.update(wordId, { status: "TROCHE", translation: existing.translation || tr });
+          }
+        } else {
+          wordId = await this.db.words.add({
+            word: clean,
+            translation: tr,
+            status: "TROCHE",
+            source: "pinned",
+            user_id: userId,
+            frequency_rank: freqRank,
+            added_date: new Date().toISOString(),
+            review_count: 0,
+            correct_count: 0
+          });
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const existingCard = (await this.db.srs_cards.where("user_id").equals(userId).toArray()).find(c => c.word_id === wordId || (c.word || "").toLowerCase() === clean);
+        if (existingCard) {
+          await this.db.srs_cards.update(existingCard.id, { translation: tr || existingCard.translation, next_review: today });
+        } else {
+          await this.db.srs_cards.add({
+            user_id: userId,
+            word_id: wordId,
+            word: clean,
+            translation: tr,
+            ef: 2.5,
+            interval: 1,
+            repetitions: 0,
+            next_review: today,
+            last_review: null
+          });
+        }
+        return { ok: true, word_id: wordId, word: clean, translation: tr, status: "TROCHE" };
+      }
+
       // Fallback: forward unmatched routes to Flask server
       try {
         const headers = { 'X-User-Id': localStorage.getItem('uid') || '' };

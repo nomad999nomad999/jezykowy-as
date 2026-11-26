@@ -204,14 +204,29 @@ Object.assign(Exercise, {
     tempSpan.className = 'df-word-tooltip';
     tempSpan.style.cssText = 'background:linear-gradient(135deg, #6366f1, #8b5cf6);color:#ffffff;font-size:11.5px;padding:2px 7px;border-radius:6px;margin-left:4px;display:inline-block;font-weight:700;box-shadow:0 3px 8px rgba(99,102,241,0.4)';
 
+    const appendPinBtn = (span, trText) => {
+      if (typeof GameFX === 'undefined') return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'df-pin-srs-btn';
+      btn.textContent = GameFX._pinnedWords.has(lower) ? '✅ SRS' : '📌 +SRS';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        GameFX.pinWordToSrs(lower, trText, btn);
+      };
+      span.appendChild(btn);
+    };
+
     if (FAST_DICT[lower]) {
-      tempSpan.textContent = `(${FAST_DICT[lower]})`;
+      tempSpan.textContent = `(${FAST_DICT[lower]}) `;
+      appendPinBtn(tempSpan, FAST_DICT[lower]);
       el.appendChild(tempSpan);
       return;
     }
 
     if (window._wordTransCache[lower]) {
-      tempSpan.textContent = `(${window._wordTransCache[lower]})`;
+      tempSpan.textContent = `(${window._wordTransCache[lower]}) `;
+      appendPinBtn(tempSpan, window._wordTransCache[lower]);
       el.appendChild(tempSpan);
       return;
     }
@@ -223,7 +238,8 @@ Object.assign(Exercise, {
       const res = await API.get(`/api/word/translate?word=${encodeURIComponent(clean)}`);
       const tr = res.translation || '—';
       window._wordTransCache[lower] = tr;
-      tempSpan.textContent = `(${tr})`;
+      tempSpan.textContent = `(${tr}) `;
+      appendPinBtn(tempSpan, tr);
     } catch(e) {
       tempSpan.textContent = '(brak)';
     }
@@ -356,6 +372,7 @@ Object.assign(Exercise, {
     if (this._dfNextTimer) clearTimeout(this._dfNextTimer);
     const q = this._dfFact.questions[this._dfQuestionNum];
     const correct = (isTrue === true && q.answer === true) || (isTrue === false && q.answer === false);
+    this.recordAnswer(correct);
     document.querySelectorAll('.df-tf-btn').forEach(b => b.disabled = true);
     if (correct) {
       this.score++;

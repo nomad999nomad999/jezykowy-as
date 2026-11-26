@@ -120,7 +120,7 @@ var Home = window.Home || {
       ? ['Adi jest ciekawy ile nauczysz się dzisiaj! 🃏','Dobry początek dnia — Adi śledzi Twój postęp!']
       : hour < 18
       ? ['Adi obserwuje Twój popołudniowy progres 📊','Popołudniowa sesja — Adi kibicuje Tobie!']
-      : ['Adi docenia wieczorną naukę — tak trzymaj! 🌙','Wieczorna sesja to niezły nawyk — Adi is pod wrażeniem!'];
+      : ['Adi docenia wieczorną naukę — tak trzymaj! 🌙','Wieczorna sesja to niezły nawyk — Adi jest pod wrażeniem!'];
     const adiMsg = adiMsgs[Math.floor(Math.random() * adiMsgs.length)];
     const adiEl = document.getElementById('adiHomeMsg');
     if (adiEl) adiEl.innerHTML = `🃏 <em>${adiMsg}</em>`;
@@ -134,7 +134,8 @@ var Home = window.Home || {
       // Refresh Header XP & Streak
       document.getElementById('xpDisplay').textContent = (stats.xp || 0) + ' XP';
       const streakBadge = document.getElementById('streakBadge');
-      if (streakBadge) streakBadge.textContent = '🔥 ' + (stats.streak?.current_streak || stats.streak || 0);
+      const streakVal = (stats.streak && typeof stats.streak === 'object') ? (stats.streak.current_streak ?? 0) : (stats.streak ?? 0);
+      if (streakBadge) streakBadge.textContent = '🔥 ' + streakVal;
 
       // Streak
       const strEl = document.getElementById('homeStreak');
@@ -324,39 +325,37 @@ var Home = window.Home || {
       if (el('spPower')) el('spPower').textContent = currentLvl.power;
       if (el('spNextMilestone')) el('spNextMilestone').textContent = milestoneText;
 
-      // Dynamic CTA Card logic
+      // Dynamic CTA Card: Trening Dnia (Smart Mix)
       const unclassifiedCount = Math.max(0, 3000 - total);
       this._srsCount = srsCount;
       this._unclassifiedCount = unclassifiedCount;
+      this._totalClassified = total;
 
       const macCard = el('mainActionCard');
       const macTitle = el('macTitle');
       const macSubtitle = el('macSubtitle');
       const macProgressInfo = el('macProgressInfo');
+      const quickSrsCount = el('homeQuickSrsCount');
+      if (quickSrsCount) quickSrsCount.textContent = srsCount > 0 ? `(${srsCount})` : '';
 
-      if (srsCount > 0) {
-        if (macTitle) macTitle.innerHTML = 'Czas na powtórki 🧠';
-        if (macSubtitle) macSubtitle.textContent = `Masz ${srsCount} słów do powtórzenia (algorytm SM-2)`;
-        if (macProgressInfo) macProgressInfo.textContent = 'KLIKNIJ, ABY ROZPOCZĄĆ POWTÓRKI';
-        if (macCard) {
-          macCard.style.background = 'linear-gradient(135deg, #6366f1, #a855f7)';
-          macCard.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.3)';
-        }
-      } else if (unclassifiedCount > 0) {
-        if (macTitle) macTitle.innerHTML = 'Poznaj nowe słowa 🚀';
-        if (macSubtitle) macSubtitle.textContent = `Sklasyfikuj kolejne z ${unclassifiedCount} nowych słów z bazy COCA`;
-        if (macProgressInfo) macProgressInfo.textContent = `Sklasyfikowano: ${Math.round((total / 3000) * 100)}% bazy`;
+      if (total < 5) {
+        if (macTitle) macTitle.innerHTML = 'Poznaj pierwsze słowa 🚀';
+        if (macSubtitle) macSubtitle.textContent = `Sklasyfikuj pierwsze 5 z ${unclassifiedCount} słów COCA, aby odblokować Trening Dnia`;
+        if (macProgressInfo) macProgressInfo.textContent = `Sklasyfikowano: ${total} / 3000`;
         if (macCard) {
           macCard.style.background = 'linear-gradient(135deg, #10b981, #06b6d4)';
           macCard.style.boxShadow = '0 8px 30px rgba(16, 185, 129, 0.3)';
         }
       } else {
-        if (macTitle) macTitle.innerHTML = 'Ćwicz dalej! 🏋️';
-        if (macSubtitle) macSubtitle.textContent = 'Wszystkie 3000 słów COCA sklasyfikowane! Utrwalaj wiedzę w grach.';
-        if (macProgressInfo) macProgressInfo.textContent = 'KLIKNIJ, ABY PRZEJŚĆ DO ĆWICZEŃ';
+        const srsPart = srsCount > 0 ? `${Math.min(3, srsCount)} powtórek SRS + ` : '';
+        if (macTitle) macTitle.innerHTML = '⚡ Trening Dnia (Smart Mix)';
+        if (macSubtitle) macSubtitle.textContent = `${srsPart}Szybki Quiz w 90 sekund • Bonus +25 XP za ukończenie`;
+        if (macProgressInfo) macProgressInfo.textContent = srsCount > 0
+          ? `KLIKNIJ, ABY ZROBIĆ MIX (${srsCount} SRS czeka)`
+          : `KLIKNIJ, ABY ROZPOCZĄĆ TRENING DNIA`;
         if (macCard) {
-          macCard.style.background = 'linear-gradient(135deg, #3b82f6, #1d4ed8)';
-          macCard.style.boxShadow = '0 8px 30px rgba(59, 130, 246, 0.3)';
+          macCard.style.background = 'linear-gradient(135deg, #6366f1, #ec4899)';
+          macCard.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.32)';
         }
       }
 
@@ -455,12 +454,10 @@ var Home = window.Home || {
   },
 
   startNextAction() {
-    if (this._srsCount > 0) {
-      Exercise.start('srs');
-    } else if (this._unclassifiedCount > 0) {
+    if ((this._totalClassified || 0) < 5) {
       UI.goTo('classify');
     } else {
-      Exercise.start('super_quiz');
+      Exercise.start('smart_mix');
     }
   },
 

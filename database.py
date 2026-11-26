@@ -9,9 +9,12 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "data", "words.db")
 
 def get_conn():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    try:
+        conn.execute("PRAGMA busy_timeout=15000")
+    except Exception:
+        pass
     return conn
 
 def _col_exists(conn, table, col):
@@ -234,6 +237,9 @@ def add_xp(user_id, amount):
         streak = streak_row["current_streak"] if streak_row else 0
         # Silniejszy mnożnik – mocna motywacja do utrzymania serii
         multiplier = 2.0 if streak >= 14 else 1.5 if streak >= 7 else 1.25 if streak >= 3 else 1.0
+        if amount <= 0:
+            row = conn.execute("SELECT xp, level FROM users WHERE id=?", (user_id,)).fetchone()
+            return (row["xp"] if row else 0), (row["level"] if row else "Beginner 🌱"), 0, round(multiplier, 2)
         actual = max(1, round(amount * multiplier))
         conn.execute("UPDATE users SET xp = xp + ? WHERE id=?", (actual, user_id))
         row = conn.execute("SELECT xp FROM users WHERE id=?", (user_id,)).fetchone()
@@ -638,12 +644,15 @@ def update_review_result(word_id, correct, user_id=1):
         conn.execute("UPDATE words SET review_count=?,correct_count=?,last_reviewed=CURRENT_TIMESTAMP WHERE id=?", (rc,cc,word_id))
 
 # ─── Sessions & Streak ────────────────────────────────────────────────────────
-def add_session(exercise_type, words_practiced, correct, duration_sec, xp_earned, user_id=1):
+def add_session(exercise_type, words_practiced, correct, duration_sec, xp_earned, user_id=1, skip_xp=False):
     with get_conn() as conn:
         conn.execute("INSERT INTO sessions (user_id,exercise_type,words_practiced,correct,duration_sec,xp_earned) VALUES (?,?,?,?,?,?)",
                      (user_id, exercise_type, words_practiced, correct, duration_sec, xp_earned))
-    add_xp(user_id, xp_earned)
     _update_streak(user_id)
+    if skip_xp or xp_earned <= 0:
+        u = get_user_by_id(user_id)
+        return (u["xp"] if u else 0), (u["level"] if u else "Beginner 🌱"), (xp_earned if skip_xp else 0), 1.0
+    return add_xp(user_id, xp_earned)
 
 def _update_streak(user_id):
     today = date.today().isoformat()
@@ -1296,3 +1305,40 @@ def update_srs(user_id, srs_id, quality):
         """, (new_ef, new_interval, new_reps, next_rev, srs_id))
         conn.commit()
         return {"next_review": next_rev, "interval": new_interval, "ef": round(new_ef,2)}
+
+def pin_word_to_srs(user_id, word, translation=""):
+    """Dodaje lub przenosi kliknięte słówko do nauki (TROCHE) i kolejki SRS na dziś."""
+    clean = (word or "").strip().lower()
+    if not clean:
+        return None
+    with get_conn() as conn:
+        _ensure_srs_table(conn)
+        coca = conn.execute("SELECT translation, frequency_rank FROM coca_words WHERE word=?", (clean,)).fetchone()
+        freq_rank = coca["frequency_rank"] if coca else 9999
+        final_tr = (translation or "").strip() or (coca["translation"] if coca else "")
+        row = conn.execute("SELECT id, status, translation FROM words WHERE user_id=? AND LOWER(word)=?", (user_id, clean)).fetchone()
+        if row:
+            word_id = row["id"]
+            if not final_tr:
+                final_tr = row["translation"] or ""
+            if row["status"] == "ZNAM":
+                conn.execute("UPDATE words SET status='TROCHE', translation=COALESCE(NULLIF(translation,''), ?) WHERE id=?", (final_tr, word_id))
+        else:
+            cur = conn.execute(
+                "INSERT INTO words (word, translation, status, source, user_id, frequency_rank) VALUES (?,?,?,?,?,?)",
+                (clean, final_tr, "TROCHE", "pinned", user_id, freq_rank)
+            )
+            word_id = cur.lastrowid
+        srs_row = conn.execute("SELECT id, translation FROM srs_cards WHERE user_id=? AND word_id=?", (user_id, word_id)).fetchone()
+        if srs_row:
+            conn.execute(
+                "UPDATE srs_cards SET translation=COALESCE(NULLIF(?, ''), translation), next_review=date('now') WHERE id=?",
+                (final_tr, srs_row["id"])
+            )
+        else:
+            conn.execute(
+                "INSERT INTO srs_cards (user_id, word_id, word, translation, next_review) VALUES (?,?,?,?,date('now'))",
+                (user_id, word_id, clean, final_tr)
+            )
+        conn.commit()
+        return {"word_id": word_id, "word": clean, "translation": final_tr, "status": "TROCHE"}

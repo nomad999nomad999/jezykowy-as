@@ -2321,5 +2321,168 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   border: 1px solid rgba(234, 179, 8, 0.3);
 }
 
+/* ── GameFX: Confetti, Combo, Clickable Words & Smart Mix Pills ── */
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fx-confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 99999;
+}
+.fx-confetti-piece {
+  position: absolute;
+  top: -16px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation: fx-confetti-fall linear forwards;
+}
+@keyframes fx-confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+.fx-combo-pill {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.8);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
+  z-index: 99998;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), opacity 0.2s;
+}
+.fx-combo-pill.fx-combo-hot {
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+}
+.fx-combo-pill.fx-combo-mega {
+  background: linear-gradient(135deg, #10b981, #06b6d4);
+  font-size: 14px;
+}
+.fx-combo-pill.show {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.fx-combo-xp {
+  background: rgba(0, 0, 0, 0.25);
+  padding: 1px 6px;
+  border-radius: 10px;
+  margin-left: 4px;
+  font-size: 11px;
+}
+.fx-clickable-word {
+  cursor: pointer;
+  border-bottom: 1px dotted rgba(148, 163, 184, 0.4);
+  border-radius: 3px;
+  transition: background 0.15s;
+}
+.fx-clickable-word:hover {
+  background: rgba(99, 102, 241, 0.22);
+}
+.fx-clickable-target {
+  color: #c084fc;
+  font-weight: 700;
+  border-bottom-color: rgba(192, 132, 252, 0.6);
+}
+.fx-word-popover {
+  position: fixed;
+  width: 230px;
+  background: #18182b;
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  z-index: 99999;
+  color: #f8fafc;
+}
+.fx-pop-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.fx-pop-word {
+  font-size: 15px;
+  color: #a5b4fc;
+}
+.fx-pop-actions {
+  display: flex;
+  gap: 6px;
+}
+.fx-pop-speak, .fx-pop-close {
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 3px 7px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.fx-pop-trans {
+  font-size: 13px;
+  color: #e2e8f0;
+  margin-bottom: 8px;
+}
+.fx-pop-pin {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff;
+}
+.fx-pop-pin.pinned {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+.df-pin-srs-btn {
+  margin-left: 6px;
+  border: none;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.df-pin-srs-btn.pinned {
+  background: #10b981;
+}
+.home-quick-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+.home-quick-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text1);
+  border-radius: 12px;
+  padding: 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.home-quick-pill:hover {
+  border-color: rgba(129, 140, 248, 0.5);
+  transform: translateY(-1px);
+}
+
 
 

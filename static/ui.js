@@ -15,13 +15,16 @@ var UI = window.UI || {
 
   openSettings() {
     const enabled = localStorage.getItem('gemini_api_enabled') !== 'false';
+    const sfxEnabled = localStorage.getItem('sfx_enabled') !== 'false';
     const key = localStorage.getItem('gemini_api_key') || '';
     
     const enabledCheckbox = document.getElementById('settingsGeminiEnabled');
+    const sfxCheckbox = document.getElementById('settingsSfxEnabled');
     const keySection = document.getElementById('settingsGeminiKeySection');
     const keyInput = document.getElementById('settingsGeminiKey');
 
     enabledCheckbox.checked = enabled;
+    if (sfxCheckbox) sfxCheckbox.checked = sfxEnabled;
     keyInput.value = key;
     keySection.style.display = enabled ? 'block' : 'none';
 
@@ -38,8 +41,10 @@ var UI = window.UI || {
 
   saveSettings() {
     const enabled = document.getElementById('settingsGeminiEnabled').checked;
+    const sfxCheckbox = document.getElementById('settingsSfxEnabled');
     const key = document.getElementById('settingsGeminiKey').value.trim();
     localStorage.setItem('gemini_api_enabled', enabled ? 'true' : 'false');
+    if (sfxCheckbox) localStorage.setItem('sfx_enabled', sfxCheckbox.checked ? 'true' : 'false');
     localStorage.setItem('gemini_api_key', key);
     alert('Ustawienia zapisane pomyślnie! 💾');
     this.closeSettings();
@@ -949,6 +954,7 @@ async function openClassifyMilestoneModalFromUser() {
 }
 
 function showQuestComplete(q) {
+  if (typeof GameFX !== 'undefined') GameFX.playFanfare();
   const el = document.createElement('div');
   el.className = 'quest-complete-popup';
   el.innerHTML = `
@@ -964,6 +970,7 @@ function showQuestComplete(q) {
 }
 
 function showBadgeEarned(badge) {
+  if (typeof GameFX !== 'undefined') { GameFX.playFanfare(); GameFX.confetti(36); }
   const el = document.createElement('div');
   el.className = 'badge-earned-popup';
   el.innerHTML = `
@@ -980,6 +987,7 @@ function showBadgeEarned(badge) {
 }
 
 function showWeeklyChallengeComplete(w) {
+  if (typeof GameFX !== 'undefined') { GameFX.playFanfare(); GameFX.confetti(40); }
   const el = document.createElement('div');
   el.className = 'weekly-complete-popup';
   el.innerHTML = `

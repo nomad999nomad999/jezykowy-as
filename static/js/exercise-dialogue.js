@@ -89,11 +89,14 @@ Object.assign(Exercise, {
 
     const chatHtml = this._dialogueHistory.map(m => {
       const isBot = m.role === 'bot';
+      const msgHtml = (isBot && typeof GameFX !== 'undefined')
+        ? GameFX.formatClickableText(m.text)
+        : m.text;
       return `
         <div class="chat-msg-wrapper ${isBot ? 'msg-bot' : 'msg-user'}">
           <div class="chat-avatar">${isBot ? '🤖' : '👤'}</div>
           <div class="chat-bubble-container">
-            <div class="chat-bubble">${m.text}</div>
+            <div class="chat-bubble">${msgHtml}</div>
             ${m.feedback ? `
               <div class="chat-feedback-box">
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
@@ -332,8 +335,14 @@ Object.assign(Exercise, {
   },
 
   async _dialogueSubmitReply() {
+    const input = document.getElementById('dialogueManualInput');
+    if (input && input.style.display !== 'none' && input.value.trim()) {
+      this._lastTranscript = input.value.trim();
+      input.value = '';
+    }
     const text = this._lastTranscript;
     if (!text) return;
+    this._lastTranscript = '';
 
     this._dialogueStopListening();
     
@@ -341,7 +350,6 @@ Object.assign(Exercise, {
     const sendBtn = document.getElementById('dialogueSendBtn');
     const micBtn = document.getElementById('dialogueMicBtn');
     const kbdBtn = document.getElementById('dialogueKeyboardBtn');
-    const input = document.getElementById('dialogueManualInput');
 
     if (sendBtn) sendBtn.style.display = 'none';
     if (micBtn) micBtn.disabled = true;

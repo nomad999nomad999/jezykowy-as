@@ -152,10 +152,14 @@ Object.assign(Exercise, {
             `;
           }
         } else {
-          if (sentEl) sentEl.innerHTML = `<span style="color:var(--text3)">⏳ Generowanie zdania PL $\\rightarrow$ EN...</span>`;
+          if (sentEl) sentEl.innerHTML = `<span style="color:var(--text3)">⏳ Generowanie zdania PL → EN...</span>`;
           
           try {
-            sentenceRes = await API.get(`/api/gemini/sentence?word=${encodeURIComponent(w.word)}&translation=${encodeURIComponent(w.translation)}`);
+            const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('sentence_timeout')), 4000));
+            sentenceRes = await Promise.race([
+              API.get(`/api/gemini/sentence?word=${encodeURIComponent(w.word)}&translation=${encodeURIComponent(w.translation)}`),
+              timeoutPromise
+            ]);
             checkActive();
             if (sentEl && sentenceRes) {
               sentEl.innerHTML = `

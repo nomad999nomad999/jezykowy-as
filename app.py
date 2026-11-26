@@ -1,8 +1,8 @@
 """
 Flask backend – multi-user + XP + leaderboard
 """
-import os, random
-from flask import Flask, jsonify, request, send_from_directory, session
+import os, random, threading
+from flask import Flask, jsonify, request, send_from_directory, session, make_response
 from flask_cors import CORS
 from dotenv import load_dotenv
 import database as db
@@ -33,6 +33,7 @@ XP_TABLE = {
     "daily_fact": 8,        # ciekawostka dnia – xp z frontendu
     "rpg_adventure": 10,    # interaktywna przygoda RPG
     "dialogue": 8,          # symulator rozmówek (głosowy) - xp per wypowiedź
+    "smart_mix": 6,         # Trening Dnia (Smart Mix)
 }
 
 def _uid():
@@ -48,24 +49,34 @@ def _require_user():
     if not user: return None, jsonify({"error": "Użytkownik nie istnieje"}), 401
     return user, None, None
 
+_setup_lock = threading.Lock()
+
 @app.before_request
 def setup():
+    if request.path.endswith(('.css', '.js', '.png', '.ico', '.json')):
+        return
     if not hasattr(app, "_initialized"):
-        db.init_db()
-        # Tylko jeśli tabela coca_words jest pusta/niepełna, ładujemy domyślny backup
-        with db.get_conn() as conn:
-            coca_count = conn.execute("SELECT COUNT(*) FROM coca_words").fetchone()[0]
-        if coca_count < 1000:
-            db.load_coca_words(COCA_WORDS)
-            db.load_basic_words(TOP_BASIC_WORDS)
-        load_all_to_db(db)
-        db.ensure_adrian()
-        db.backfill_word_ranks()
-        app._initialized = True
+        with _setup_lock:
+            if not hasattr(app, "_initialized"):
+                db.init_db()
+                # Tylko jeśli tabela coca_words jest pusta/niepełna, ładujemy domyślny backup
+                with db.get_conn() as conn:
+                    coca_count = conn.execute("SELECT COUNT(*) FROM coca_words").fetchone()[0]
+                if coca_count < 1000:
+                    db.load_coca_words(COCA_WORDS)
+                    db.load_basic_words(TOP_BASIC_WORDS)
+                load_all_to_db(db)
+                db.ensure_adrian()
+                db.backfill_word_ranks()
+                app._initialized = True
 
 @app.route("/")
 def index():
-    return send_from_directory("static", "index.html")
+    resp = make_response(send_from_directory("static", "index.html"))
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    resp.headers['Pragma'] = 'no-cache'
+    resp.headers['Expires'] = '0'
+    return resp
 
 @app.route("/favicon.ico")
 def favicon():
@@ -439,17 +450,21 @@ def gemini_evaluate_sentence_translation():
 
 @app.route("/api/word/translate")
 def word_translate():
-    user, err, code = _require_user()
-    if err: return err, code
+    uid = _uid()
     w_str = request.args.get("word", "").strip().lower()
     if not w_str:
         return jsonify({"word": "", "translation": "Brak słowa"})
     
     with db.get_conn() as conn:
-        row = conn.execute("SELECT translation FROM words WHERE user_id = ? AND LOWER(word) = ?", (user["id"], w_str)).fetchone()
-        if row and row["translation"]:
-            return jsonify({"word": w_str, "translation": row["translation"]})
+        if uid:
+            row = conn.execute("SELECT translation FROM words WHERE user_id = ? AND LOWER(word) = ?", (uid, w_str)).fetchone()
+            if row and row["translation"]:
+                return jsonify({"word": w_str, "translation": row["translation"]})
         
+        coca_row = conn.execute("SELECT translation FROM coca_words WHERE LOWER(word) = ? AND translation != '' LIMIT 1", (w_str,)).fetchone()
+        if coca_row and coca_row["translation"]:
+            return jsonify({"word": w_str, "translation": coca_row["translation"]})
+
         row_any = conn.execute("SELECT translation FROM words WHERE LOWER(word) = ? AND translation != '' LIMIT 1", (w_str,)).fetchone()
         if row_any and row_any["translation"]:
             return jsonify({"word": w_str, "translation": row_any["translation"]})
@@ -460,6 +475,23 @@ def word_translate():
         return jsonify({"word": w_str, "translation": tr})
     except Exception:
         return jsonify({"word": w_str, "translation": "Brak tłumaczenia"})
+
+@app.route("/api/words/pin-srs", methods=["POST"])
+def pin_word_srs():
+    user, err, code = _require_user()
+    if err: return err, code
+    data = request.json or {}
+    w_str = (data.get("word") or "").strip().lower()
+    tr = (data.get("translation") or "").strip()
+    if not w_str:
+        return jsonify({"error": "Brak słowa"}), 400
+    if not tr:
+        try:
+            tr = gemini._ask(f"Translate the single English word '{w_str}' to Polish. Respond ONLY with the concise Polish translation, no extra punctuation.").strip()
+        except Exception:
+            tr = ""
+    res = db.pin_word_to_srs(user["id"], w_str, tr)
+    return jsonify({"ok": True, **(res or {})})
 
 @app.route("/api/gemini/rpg_adventure", methods=["POST"])
 def gemini_rpg_adventure():
@@ -551,17 +583,13 @@ def dialogue_reply():
 
 @app.route("/api/exercise/debate/init")
 def debate_init():
-    user, err, code = _require_user()
-    if err: return err, code
     topic = request.args.get("topic", "Is Remote Work Better Than Office Work?")
     stance = request.args.get("stance", "FOR")
     return jsonify(gemini.generate_debate_init(topic, stance))
 
 @app.route("/api/exercise/debate/reply", methods=["POST"])
 def debate_reply():
-    user, err, code = _require_user()
-    if err: return err, code
-    data = request.json
+    data = request.json or {}
     topic = data.get("topic", "")
     chat_history = data.get("chat_history", [])
     user_input = data.get("user_input", "")
@@ -581,15 +609,19 @@ def save_session():
     duration = data.get("duration",0)
     # Jesli frontend przekaze xp_earned (np. SRS z akumulowanym XP per-karta), uzyj go
     frontend_xp = data.get("xp_earned")
+    combo_bonus = min(50, max(0, int(data.get("combo_bonus") or 0)))
     if frontend_xp is not None:
-        xp_earned = int(frontend_xp)
+        xp_earned = int(frontend_xp) + combo_bonus
     else:
         xp_per = XP_TABLE.get(ex_type, 3)
         xp_earned = correct * xp_per
         if words_cnt > 0 and correct > 0 and (correct / words_cnt) >= 0.8:
             xp_earned = round(xp_earned * 1.2)
-    db.add_session(ex_type, words_cnt, correct, duration, xp_earned, user["id"])
-    new_xp, new_lvl, actual_xp, mult = db.add_xp(user["id"], xp_earned)
+        xp_earned += combo_bonus
+    skip_xp = (ex_type == "srs")
+    new_xp, new_lvl, actual_xp, mult = db.add_session(
+        ex_type, words_cnt, correct, duration, xp_earned, user["id"], skip_xp=skip_xp
+    )
     new_streak = db.get_streak(user["id"])
     quests_done = db.update_quest_progress(user["id"], "session", 1)
     if ex_type == "speed_round":
@@ -695,6 +727,8 @@ def srs_result():
 def srs_count():
     user, err, code = _require_user()
     if err: return err, code
+    return jsonify({"count": db.get_srs_due_count(user["id"])})
+
 @app.route("/api/gemini/voice_coach", methods=["POST"])
 def gemini_voice_coach():
     user, err, code = _require_user()

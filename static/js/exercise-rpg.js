@@ -124,9 +124,15 @@ Object.assign(Exercise, {
       }
     }
 
-    // Wyróżnienie słowa w tekście angielskim
-    let storyHtml = step.story || "";
-    storyHtml = storyHtml.replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#c084fc;font-size:16px">$1</strong>');
+    // Wyróżnienie słowa w tekście angielskim + klikalne słówka do SRS
+    const cleanMd = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1');
+    const rawStory = cleanMd(step.story || '');
+    const targetMap = {};
+    if (w && w.word) targetMap[w.word.toLowerCase()] = true;
+    const storyHtml = (typeof GameFX !== 'undefined')
+      ? GameFX.formatClickableText(rawStory, targetMap)
+      : rawStory;
+    const storyPlClean = cleanMd(step.story_pl || '');
 
     document.getElementById('modalBody').innerHTML = `
       <div style="padding:16px 12px;max-width:440px;margin:0 auto">
@@ -150,17 +156,17 @@ Object.assign(Exercise, {
         </div>
 
         <div class="rpg-story-card">
-          <div class="rpg-story-title">Historia</div>
+          <div class="rpg-story-title">Historia <span style="font-size:10px;font-weight:500;color:var(--text3);text-transform:none;letter-spacing:0">• kliknij słowo → 📌 SRS</span></div>
           <div style="color:#ffffff;line-height:1.75">${storyHtml}</div>
-          ${step.story_pl ? `<div class="rpg-story-pl">${step.story_pl}</div>` : ''}
+          ${storyPlClean ? `<div class="rpg-story-pl">${storyPlClean}</div>` : ''}
         </div>
 
         <div style="font-size:12px;color:var(--text3);font-weight:700;text-transform:uppercase;margin:12px 0 6px">Co robisz?</div>
         <div class="rpg-choices-list">
           ${step.choices.map((c, idx) => `
             <button class="rpg-choice-btn" id="rpgChoiceBtn_${idx}" onclick="Exercise._rpgSelectChoice(${idx})">
-              <span class="rpg-choice-text">${c.text}</span>
-              <span class="rpg-choice-pl">${c.text_pl || ''}</span>
+              <span class="rpg-choice-text">${cleanMd(c.text)}</span>
+              <span class="rpg-choice-pl">${cleanMd(c.text_pl)}</span>
             </button>
           `).join('')}
         </div>
