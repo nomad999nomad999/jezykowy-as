@@ -37,9 +37,11 @@ window.API = window.API || {
 };
 const API = window.API;
 
-/* ── Speech ── */
+/* ── Speech (Neural edge-tts + bezpieczny fallback przeglądarkowy) ── */
 const Speech = {
   activeUtterance: null,
+  activeAudio: null,
+  _audioResolve: null,
   voices: [],
 
   init() {
@@ -57,90 +59,113 @@ const Speech = {
     } catch(e) {}
   },
 
+  getEnVoicePref() {
+    return localStorage.getItem('tts_en_voice') || 'en-US-AriaNeural';
+  },
+
+  stop() {
+    if (this.activeAudio) {
+      try {
+        this.activeAudio.pause();
+        this.activeAudio.currentTime = 0;
+        this.activeAudio.onended = null;
+        this.activeAudio.onerror = null;
+      } catch(e) {}
+    }
+    if (this._audioResolve) {
+      const r = this._audioResolve;
+      this._audioResolve = null;
+      r();
+    }
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch(e) {}
+    }
+    this.activeUtterance = null;
+  },
+
   getVoice(langCode) {
     if (!this.voices || this.voices.length === 0) {
       this.loadVoices();
     }
+    const isEn = langCode.toLowerCase().startsWith('en');
     const prefix = langCode.split('-')[0].toLowerCase();
-    const exact = this.voices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(langCode.toLowerCase()));
-    if (exact) return exact;
-    const partial = this.voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
-    if (partial) return partial;
-    return null;
+    const candidates = this.voices.filter(v => {
+      const vl = (v.lang || '').toLowerCase().replace('_', '-');
+      return isEn ? vl.startsWith('en') : vl.startsWith(prefix);
+    });
+    if (!candidates.length) return null;
+    // Preferuj głosy Natural / Neural / Google zamiast robotycznych lokalnych
+    const ranked = [...candidates].sort((a, b) => {
+      const score = (v) => {
+        const n = (v.name || '').toLowerCase();
+        const l = (v.lang || '').toLowerCase().replace('_', '-');
+        let s = 0;
+        if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 20;
+        if (n.includes('google')) s += 15;
+        if (l === langCode.toLowerCase()) s += 5;
+        if (n.includes('aria') || n.includes('jenny') || n.includes('sonia') || n.includes('guy') || n.includes('zofia')) s += 4;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+    return ranked[0];
   },
 
-  speak(word, cancelExisting = true, customRate = 0.85) {
-    return new Promise((resolve) => {
-      if (!window.speechSynthesis) { resolve(); return; }
-      
-      try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-        if (cancelExisting && window.speechSynthesis.speaking) {
-          window.speechSynthesis.cancel();
-        }
-      } catch(e) {}
+  _playNeural(text, lang, voiceName, rate) {
+    return new Promise((resolve, reject) => {
+      if (!this.activeAudio) this.activeAudio = new Audio();
+      const audio = this.activeAudio;
+      this._audioResolve = resolve;
 
-      const u = new SpeechSynthesisUtterance(word);
-      u.lang = 'en-US';
-      u.rate = customRate || 0.85;
-
-      const voice = this.getVoice('en-US');
-      if (voice) u.voice = voice;
-
-      this.activeUtterance = u;
-
-      let resolved = false;
-      const finish = () => {
-        if (!resolved) {
-          resolved = true;
-          this.activeUtterance = null;
-          resolve();
-        }
+      const qs = new URLSearchParams({
+        text: text,
+        lang: lang,
+        voice: voiceName,
+        rate: String(rate || 0.95)
+      });
+      const url = `/api/tts?${qs.toString()}`;
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        audio.onended = null;
+        audio.onerror = null;
+        if (this._audioResolve === resolve) this._audioResolve = null;
+        if (ok) resolve();
+        else reject(new Error('neural_tts_failed'));
       };
 
-      u.onend = finish;
-      u.onerror = (err) => {
-        console.warn('SpeechSynthesis error:', err);
-        finish();
-      };
+      const timeoutMs = Math.max(10000, Math.min(35000, text.length * 90));
+      const tid = setTimeout(() => finish(false), timeoutMs);
 
-      const delay = (cancelExisting && window.speechSynthesis.speaking) ? 60 : 10;
-      setTimeout(() => {
-        try {
-          window.speechSynthesis.speak(u);
-        } catch(e) {
-          finish();
-        }
-      }, delay);
-
-      setTimeout(finish, 8000);
+      audio.onended = () => { clearTimeout(tid); finish(true); };
+      audio.onerror = () => { clearTimeout(tid); finish(false); };
+      audio.src = url;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { clearTimeout(tid); finish(false); });
+      }
     });
   },
 
-  speakPl(text, cancelExisting = true) {
+  _speakBrowser(text, langCode, customRate) {
     return new Promise((resolve) => {
       if (!window.speechSynthesis) { resolve(); return; }
-      
       try {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-        if (cancelExisting && window.speechSynthesis.speaking) {
-          window.speechSynthesis.cancel();
-        }
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       } catch(e) {}
 
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'pl-PL';
-      u.rate = 0.95;
+      u.lang = langCode;
+      u.rate = customRate || 0.92;
 
-      const voice = this.getVoice('pl-PL');
-      if (voice) u.voice = voice;
+      const voice = this.getVoice(langCode);
+      if (voice) {
+        u.voice = voice;
+        u.lang = voice.lang;
+      }
 
       this.activeUtterance = u;
-
       let resolved = false;
       const finish = () => {
         if (!resolved) {
@@ -151,22 +176,46 @@ const Speech = {
       };
 
       u.onend = finish;
-      u.onerror = (err) => {
-        console.warn('SpeechSynthesis error:', err);
-        finish();
-      };
+      u.onerror = () => finish();
 
-      const delay = (cancelExisting && window.speechSynthesis.speaking) ? 60 : 10;
       setTimeout(() => {
-        try {
-          window.speechSynthesis.speak(u);
-        } catch(e) {
-          finish();
-        }
-      }, delay);
+        try { window.speechSynthesis.speak(u); } catch(e) { finish(); }
+      }, 25);
 
-      setTimeout(finish, 10000);
+      setTimeout(finish, Math.max(8000, text.length * 85));
     });
+  },
+
+  async speak(word, cancelExisting = true, customRate = 0.95) {
+    const clean = String(word || '').replace(/\*\*/g, '').trim();
+    if (!clean) return;
+    if (cancelExisting) this.stop();
+
+    const pref = this.getEnVoicePref();
+    if (pref !== 'system') {
+      try {
+        await this._playNeural(clean, 'en', pref, customRate || 0.95);
+        return;
+      } catch (e) {
+        // Fallback do przeglądarki przy braku sieci
+      }
+    }
+    await this._speakBrowser(clean, 'en-US', customRate || 0.9);
+  },
+
+  async speakPl(text, cancelExisting = true) {
+    const clean = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\*\*/g, '').trim();
+    if (!clean) return;
+    if (cancelExisting) this.stop();
+
+    const pref = this.getEnVoicePref();
+    if (pref !== 'system') {
+      try {
+        await this._playNeural(clean, 'pl', 'pl-PL-ZofiaNeural', 1.0);
+        return;
+      } catch (e) {}
+    }
+    await this._speakBrowser(clean, 'pl-PL', 0.95);
   }
 };
 

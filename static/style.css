@@ -2483,6 +2483,123 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   border-color: rgba(129, 140, 248, 0.5);
   transform: translateY(-1px);
 }
+.ex-group-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin: 18px 0 8px;
+}
+.fx-combo-pill.fx-combo-shield {
+  background: linear-gradient(135deg, #3b82f6, #06b6d4);
+}
+.daily-goal-box {
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.dg-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.dg-shop-btn {
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  color: #c7d2fe;
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dg-inv {
+  margin-left: 4px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.dg-track {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.dg-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #10b981, #06b6d4);
+  transition: width 0.4s ease;
+}
+.shop-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shop-item-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+}
+.shop-item-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+.shop-item-info {
+  flex: 1;
+}
+.shop-item-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text1);
+  margin-bottom: 2px;
+}
+.shop-item-desc {
+  font-size: 12px;
+  color: var(--text3);
+  line-height: 1.35;
+}
+.shop-buy-btn {
+  width: auto !important;
+  padding: 8px 14px !important;
+  font-size: 12.5px !important;
+  white-space: nowrap;
+}
+.dialogue-word-srs {
+  background: rgba(168, 85, 247, 0.28);
+  color: #e9d5ff;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.reader-word-known {
+  color: #d1fae5;
+  border-bottom-color: rgba(16, 185, 129, 0.35);
+}
+.reader-word-learning {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  border-bottom-color: rgba(245, 158, 11, 0.65);
+  padding: 0 2px;
+}
+.reader-word-new {
+  background: rgba(99, 102, 241, 0.16);
+  color: #c7d2fe;
+  border-bottom-color: rgba(129, 140, 248, 0.65);
+  padding: 0 2px;
+}
 
 
 

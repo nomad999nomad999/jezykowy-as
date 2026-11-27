@@ -24,6 +24,14 @@ Object.assign(Exercise, {
       { key: "Dinosaurs Era", icon: "🦖", name: "Era dinozaurów", desc: "Welociraptory, T-Rex, ucieczka przez prehistoryczną dżunglę." }
     ];
 
+    const proUnlocked = typeof AdiShop !== 'undefined' && AdiShop.state?.pro_unlocked;
+    if (proUnlocked) {
+      themes.push(
+        { key: "Rainy London Noir Detective", icon: "🕵️", name: "Londyn Noir (Pro)", desc: "Mroczna sprawa w deszczowym Londynie." },
+        { key: "Cyberpunk 2099 Hacker", icon: "⚡", name: "Cyberpunk 2099 (Pro)", desc: "Korporacje, hakerzy i neony przyszłości." }
+      );
+    }
+
     document.getElementById('modalBody').innerHTML = `
       <div style="padding:20px;text-align:center;max-width:440px;margin:0 auto">
         <div style="font-size:44px;margin-bottom:8px">⚔️</div>
@@ -272,6 +280,7 @@ Object.assign(Exercise, {
   },
 
   _rpgShowResult(victory) {
+    this._completed = true;
     const pct = Math.round(this.score / 5 * 100);
     const emoji = victory ? '👑' : '💀';
     const title = victory ? 'Przygoda ukończona pomyślnie!' : 'Zginąłeś w głębinach przygody!';

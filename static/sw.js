@@ -1,4 +1,4 @@
-const CACHE = 'eng-2026-11-26-v13';
+const CACHE = 'eng-2026-11-27-v20';
 const ASSETS = [
   './',
   'index.html',
@@ -19,8 +19,10 @@ const ASSETS = [
   'icon.png',
   'dexie.min.js',
   'js/game-fx.js',
+  'js/adi-shop.js',
   'js/exercise-core.js',
   'js/exercise-smartmix.js',
+  'js/exercise-reader.js',
   'js/exercise-basic.js',
   'js/exercise-supquiz.js',
   'js/exercise-srs.js',
@@ -53,6 +55,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = e.request.url;
+  if (url.includes('/api/')) return;
 
   // Network First for HTML, CSS and JS — guarantees fresh updates always load
   if (url.includes('index.html') || url.endsWith('/') || url.includes('.css') || url.includes('.js') || url.includes('initial_progress.json')) {

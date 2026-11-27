@@ -87,6 +87,13 @@ def init_db():
                 skipped_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(user_id, word)
             );
+            CREATE TABLE IF NOT EXISTS user_inventory (
+                user_id INTEGER PRIMARY KEY,
+                streak_freezes INTEGER DEFAULT 0,
+                combo_shields INTEGER DEFAULT 0,
+                pro_unlocked INTEGER DEFAULT 0,
+                last_chest_date TEXT
+            );
         """)
         # Migracja – dodaj user_id do starych tabel jeśli brak
         for table, col in [("words","user_id"), ("sessions","user_id"), ("streak","user_id")]:
@@ -657,6 +664,7 @@ def add_session(exercise_type, words_practiced, correct, duration_sec, xp_earned
 def _update_streak(user_id):
     today = date.today().isoformat()
     yesterday = (date.today() - timedelta(days=1)).isoformat()
+    two_days_ago = (date.today() - timedelta(days=2)).isoformat()
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM streak WHERE user_id=?", (user_id,)).fetchone()
         if not row:
@@ -664,7 +672,18 @@ def _update_streak(user_id):
             return
         last, cur, longest = row["last_activity"], row["current_streak"], row["longest_streak"]
         if last == today: return
-        cur = (cur + 1) if last == yesterday else 1
+        if last == yesterday:
+            cur = cur + 1
+        elif last == two_days_ago:
+            # Jeśli gracz ma Zamrożenie Serii, ocal serię i zużyj 1 sztukę
+            inv = conn.execute("SELECT streak_freezes FROM user_inventory WHERE user_id=?", (user_id,)).fetchone()
+            if inv and (inv["streak_freezes"] or 0) > 0:
+                conn.execute("UPDATE user_inventory SET streak_freezes = streak_freezes - 1 WHERE user_id=?", (user_id,))
+                cur = cur + 1
+            else:
+                cur = 1
+        else:
+            cur = 1
         longest = max(longest, cur)
         conn.execute("UPDATE streak SET last_activity=?,current_streak=?,longest_streak=? WHERE user_id=?", (today,cur,longest,user_id))
 
@@ -727,9 +746,14 @@ def get_exercise_accuracy(user_id=1):
                    COUNT(*) as sessions,
                    SUM(words_practiced) as total_words,
                    SUM(correct) as total_correct,
-                   ROUND(CAST(SUM(correct) AS FLOAT)/NULLIF(SUM(words_practiced),0)*100) as accuracy
+                   CASE
+                     WHEN exercise_type IN ('debate_it', 'dialogue', 'sentence_translation')
+                       OR SUM(correct) > SUM(words_practiced)
+                       THEN MIN(100, ROUND(CAST(SUM(correct) AS FLOAT)/NULLIF(SUM(words_practiced),0)))
+                     ELSE MIN(100, ROUND(CAST(SUM(correct) AS FLOAT)/NULLIF(SUM(words_practiced),0)*100))
+                   END as accuracy
             FROM sessions
-            WHERE user_id=?
+            WHERE user_id=? AND exercise_type NOT IN ('quest_reward', 'weekly_challenge_reward')
             GROUP BY exercise_type""", (user_id,)).fetchall()
         return [dict(r) for r in rows]
 
@@ -1342,3 +1366,77 @@ def pin_word_to_srs(user_id, word, translation=""):
             )
         conn.commit()
         return {"word_id": word_id, "word": clean, "translation": final_tr, "status": "TROCHE"}
+
+def get_shop_state(user_id):
+    with get_conn() as conn:
+        conn.execute("INSERT OR IGNORE INTO user_inventory (user_id) VALUES (?)", (user_id,))
+        inv = conn.execute("SELECT * FROM user_inventory WHERE user_id=?", (user_id,)).fetchone()
+        u = conn.execute("SELECT xp FROM users WHERE id=?", (user_id,)).fetchone()
+        today = date.today().isoformat()
+        return {
+            "xp": u["xp"] if u else 0,
+            "streak_freezes": inv["streak_freezes"] if inv else 0,
+            "combo_shields": inv["combo_shields"] if inv else 0,
+            "pro_unlocked": bool(inv["pro_unlocked"]) if inv else False,
+            "chest_claimed_today": (inv["last_chest_date"] == today) if inv else False
+        }
+
+def buy_shop_item(user_id, item):
+    prices = {"streak_freeze": 500, "combo_shield": 200, "pro_pack": 400}
+    if item not in prices:
+        return {"error": "Nieznany przedmiot"}, 400
+    cost = prices[item]
+    with get_conn() as conn:
+        conn.execute("INSERT OR IGNORE INTO user_inventory (user_id) VALUES (?)", (user_id,))
+        u = conn.execute("SELECT xp FROM users WHERE id=?", (user_id,)).fetchone()
+        inv = conn.execute("SELECT * FROM user_inventory WHERE user_id=?", (user_id,)).fetchone()
+        xp = u["xp"] if u else 0
+        if xp < cost:
+            return {"error": f"Za mało XP (potrzebujesz {cost} XP)"}, 400
+        if item == "streak_freeze":
+            if (inv["streak_freezes"] or 0) >= 3:
+                return {"error": "Masz już maksymalnie 3 Zamrożenia Serii"}, 400
+            conn.execute("UPDATE user_inventory SET streak_freezes = streak_freezes + 1 WHERE user_id=?", (user_id,))
+        elif item == "combo_shield":
+            if (inv["combo_shields"] or 0) >= 3:
+                return {"error": "Masz już maksymalnie 3 Tarcze Combo"}, 400
+            conn.execute("UPDATE user_inventory SET combo_shields = combo_shields + 1 WHERE user_id=?", (user_id,))
+        elif item == "pro_pack":
+            if inv["pro_unlocked"]:
+                return {"error": "Pakiet Pro jest już odblokowany"}, 400
+            conn.execute("UPDATE user_inventory SET pro_unlocked = 1 WHERE user_id=?", (user_id,))
+        conn.execute("UPDATE users SET xp = xp - ? WHERE id=?", (cost, user_id))
+        conn.commit()
+    return {"ok": True, **get_shop_state(user_id)}, 200
+
+def use_combo_shield(user_id):
+    with get_conn() as conn:
+        conn.execute("INSERT OR IGNORE INTO user_inventory (user_id) VALUES (?)", (user_id,))
+        inv = conn.execute("SELECT combo_shields FROM user_inventory WHERE user_id=?", (user_id,)).fetchone()
+        if not inv or (inv["combo_shields"] or 0) <= 0:
+            return {"ok": False, "combo_shields": 0}
+        conn.execute("UPDATE user_inventory SET combo_shields = combo_shields - 1 WHERE user_id=?", (user_id,))
+        conn.commit()
+        return {"ok": True, "combo_shields": (inv["combo_shields"] or 1) - 1}
+
+def claim_daily_chest(user_id):
+    today = date.today().isoformat()
+    with get_conn() as conn:
+        conn.execute("INSERT OR IGNORE INTO user_inventory (user_id) VALUES (?)", (user_id,))
+        inv = conn.execute("SELECT * FROM user_inventory WHERE user_id=?", (user_id,)).fetchone()
+        if inv and inv["last_chest_date"] == today:
+            return {"error": "Dzisiejsza skrzynka została już otwarta!"}, 400
+        roll = random.random()
+        if roll < 0.35 and (inv["streak_freezes"] or 0) < 3:
+            reward = {"kind": "streak_freeze", "amount": 1, "label": "🧊 +1 Zamrożenie Serii!"}
+            conn.execute("UPDATE user_inventory SET streak_freezes = streak_freezes + 1, last_chest_date=? WHERE user_id=?", (today, user_id))
+        elif roll < 0.65:
+            reward = {"kind": "xp", "amount": 100, "label": "💎 +100 XP ze Skrzynki Dnia!"}
+            conn.execute("UPDATE users SET xp = xp + 100 WHERE id=?", (user_id,))
+            conn.execute("UPDATE user_inventory SET last_chest_date=? WHERE user_id=?", (today, user_id))
+        else:
+            reward = {"kind": "xp", "amount": 50, "label": "🎁 +50 XP ze Skrzynki Dnia!"}
+            conn.execute("UPDATE users SET xp = xp + 50 WHERE id=?", (user_id,))
+            conn.execute("UPDATE user_inventory SET last_chest_date=? WHERE user_id=?", (today, user_id))
+        conn.commit()
+    return {"ok": True, "reward": reward, **get_shop_state(user_id)}, 200

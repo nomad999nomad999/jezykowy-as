@@ -118,14 +118,12 @@ def _smart_fallback_sentence(word: str, translation: str) -> dict:
             "is_fallback": True
         }
 
-    # Contextual situational frames (real English contexts, NO meta-sentences!)
+    # Safe, grammatically valid frames (never force any part of speech into a noun slot!)
     frames = [
-        (f"Her professional approach to {word} made a great impression on the team.", f"Jej profesjonalne podejście do kwestii ({clean_tr}) zrobiło świetne wrażenie na zespole."),
-        (f"They discussed the impact of {word} during their morning meeting.", f"Omówili wpływ zagadnienia ({clean_tr}) podczas porannego spotkania."),
-        (f"It is important to pay attention to {word} in daily life.", f"Ważne jest, aby zwracać uwagę na ({clean_tr}) w codziennym życiu."),
-        (f"Having a clear understanding of {word} leads to better results.", f"Jasne zrozumienie słowa/zagadnienia ({clean_tr}) prowadzi do lepszych wyników."),
-        (f"She demonstrated a great example of {word} during the presentation.", f"Zaprezentowała świetny przykład ({clean_tr}) podczas prezentacji."),
-        (f"We should focus on {word} to achieve the best outcome.", f"Powinniśmy skupić się na ({clean_tr}), aby osiągnąć najlepszy rezultat.")
+        (f'Try to build your own short sentence with "{word}".', f'Spróbuj ułożyć własne krótkie zdanie ze słowem "{word}" ({clean_tr}).'),
+        (f'Remember that "{word}" translates to "{clean_tr}" in Polish.', f'Pamiętaj, że "{word}" oznacza po polsku "{clean_tr}".'),
+        (f'You will often hear the word "{word}" in everyday English.', f'Często usłyszysz słowo "{word}" ({clean_tr}) w codziennym angielskim.'),
+        (f'Repeat "{word}" aloud to remember that it means "{clean_tr}".', f'Powtórz głośno "{word}", aby zapamiętać znaczenie "{clean_tr}".')
     ]
     hash_val = sum(ord(c) for c in word)
     sent, sent_pl = frames[hash_val % len(frames)]

@@ -112,13 +112,13 @@ Object.assign(Exercise, {
     document.querySelectorAll('#modalBody button').forEach(b => b.disabled = true);
     const ok = quality >= 3;
     if (ok) this.score++;
+    this._smSrsCount = (this._smSrsCount || 0) + 1;
     this.recordAnswer(ok);
     this.setScore();
     try {
       await API.post('/api/srs/result', { srs_id: srsId, quality });
     } catch (_) {}
-    this.smTimeout = setTimeout(() => {
-      if (this._sessionToken !== token) return;
+    this.smTimeout = this.later(() => {
       this.idx++;
       this.renderSmartMixStep();
     }, 650);
@@ -141,8 +141,7 @@ Object.assign(Exercise, {
     document.querySelectorAll('#smOptions .mc-option').forEach(b => b.disabled = true);
     API.post('/api/review_result', { word_id: wordId, correct: ok });
 
-    this.smTimeout = setTimeout(() => {
-      if (this._sessionToken !== token) return;
+    this.smTimeout = this.later(() => {
       this.idx++;
       this.renderSmartMixStep();
     }, ok ? 850 : 1400);

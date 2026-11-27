@@ -179,7 +179,7 @@ Object.assign(Exercise, {
       // Poprawna odpowiedź — przejdź automatycznie po krótkiej chwili
       const nextBtn = document.getElementById('sqNextBtn');
       if (nextBtn) nextBtn.style.display = 'block';
-      this.sqTimeout = setTimeout(() => {
+      this.sqTimeout = this.later(() => {
         this.sqNext();
       }, 1400);
     } else {
@@ -387,14 +387,14 @@ Object.assign(Exercise, {
     if (this.qcTime <= 0) {
       if (this.qcTimer) { clearInterval(this.qcTimer); this.qcTimer = null; }
       if (this.qcAnswerTimeout) { clearTimeout(this.qcAnswerTimeout); this.qcAnswerTimeout = null; }
-      setTimeout(() => {
+      this.later(() => {
         this.showQCResult();
       }, 700);
       return;
     }
     
     if (this.qcAnswerTimeout) clearTimeout(this.qcAnswerTimeout);
-    this.qcAnswerTimeout = setTimeout(() => {
+    this.qcAnswerTimeout = this.later(() => {
       this.qcAnswerTimeout = null;
       this.idx++;
       this.renderQC();
@@ -402,6 +402,7 @@ Object.assign(Exercise, {
   },
 
   showQCResult() {
+    this._completed = true;
     if (this.qcTimer) { clearInterval(this.qcTimer); this.qcTimer = null; }
     if (this.qcAnswerTimeout) { clearTimeout(this.qcAnswerTimeout); this.qcAnswerTimeout = null; }
     

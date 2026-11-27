@@ -3,8 +3,9 @@
  * Nadpisuje obiekt API, aby wszystkie żądania były obsługiwane lokalnie.
  */
 
-const SUPABASE_URL = "https://zsrcngqalsrmrvorozyd.supabase.co";
-const SUPABASE_KEY = "sb_publishable_8hx2csT7Vz9Vv6bHFhH2NQ_iFOlFv7E";
+// Nieaktywny projekt Supabase wyłączony, by nie generować błędów DNS w trybie lokalnym
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
 
 // Pomocnicze funkcje do bezpośredniego pobierania z API Gemini w przeglądarce
 const _CLIENT_SENTENCE_CACHE = new Map();
@@ -48,28 +49,20 @@ function getSmartFallbackSentenceJS(word, translation) {
   const hash = Array.from(w).reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const frames = [
     {
-      sentence: `Her professional approach to ${w} made a great impression on the team.`,
-      sentence_pl: `Jej profesjonalne podejście do kwestii (${cleanTr}) zrobiło świetne wrażenie na zespole.`
+      sentence: `Try to build your own short sentence with "${w}".`,
+      sentence_pl: `Spróbuj ułożyć własne krótkie zdanie ze słowem "${w}" (${cleanTr}).`
     },
     {
-      sentence: `They discussed the impact of ${w} during their morning meeting.`,
-      sentence_pl: `Omówili wpływ zagadnienia (${cleanTr}) podczas porannego spotkania.`
+      sentence: `Remember that "${w}" translates to "${cleanTr}" in Polish.`,
+      sentence_pl: `Pamiętaj, że "${w}" oznacza po polsku "${cleanTr}".`
     },
     {
-      sentence: `It is important to pay attention to ${w} in daily life.`,
-      sentence_pl: `Ważne jest, aby zwracać uwagę na (${cleanTr}) w codziennym życiu.`
+      sentence: `You will often hear the word "${w}" in everyday English.`,
+      sentence_pl: `Często usłyszysz słowo "${w}" (${cleanTr}) w codziennym angielskim.`
     },
     {
-      sentence: `Having a clear understanding of ${w} leads to better results.`,
-      sentence_pl: `Jasne zrozumienie słowa/zagadnienia (${cleanTr}) prowadzi do lepszych wyników.`
-    },
-    {
-      sentence: `She demonstrated a great example of ${w} during the presentation.`,
-      sentence_pl: `Zaprezentowała świetny przykład (${cleanTr}) podczas prezentacji.`
-    },
-    {
-      sentence: `We should focus on ${w} to achieve the best outcome.`,
-      sentence_pl: `Powinniśmy skupić się na (${cleanTr}), aby osiągnąć najlepszy rezultat.`
+      sentence: `Repeat "${w}" aloud to remember that it means "${cleanTr}".`,
+      sentence_pl: `Powtórz głośno "${w}", aby zapamiętać znaczenie "${cleanTr}".`
     }
   ];
 
@@ -107,7 +100,7 @@ Respond ONLY with valid JSON, no markdown, no extra text.
 Example: {"sentence": "She had no doubt about her decision.", "sentence_pl": "Nie miała wątpliwości co do swojej decyzji.", "tip": "Doubt = wątpliwość, jak 'dubbing' – coś niepewnego"}`;
 
   // Try models in order, with retry on 429 (rate limit)
-  const models = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-8b"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -171,7 +164,7 @@ Generate a JSON:
 Respond ONLY with valid JSON, no markdown.
 Example: {"sentence": "She had no doubt about her decision.", "translation_pl": "Nie miała wątpliwości co do swojej decyzji."}`;
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -226,7 +219,7 @@ Generate a fill-in-the-blank exercise. JSON response with:
 Respond ONLY with valid JSON, no markdown.
 Example: {"sentence": "I have no _____ about his honesty.", "answer": "doubt", "hint": "d____", "sentence_pl": "Nie mam żadnych wątpliwości co do jego uczciwości."}`;
 
-  const models = ["gemini-1.5-flash", "gemini-2.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -332,7 +325,7 @@ Rules:
 - Questions answerable ONLY from the fact text
 - Explanations in Polish`;
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -430,7 +423,7 @@ Expected JSON Structure:
   ]
 }`;
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -560,51 +553,56 @@ const DB = {
     }
 
     // B. Automatyczne przywracanie/synchro brakujących kont z initial_progress.json
+    // 2. Jednorazowe wczytanie initial_progress.json (oszczędza ~931 KB na każdym odświeżeniu)
     try {
-      const resProg = await fetch("initial_progress.json");
-      if (resProg.ok) {
-        const profiles = await resProg.json();
-        for (const [userIdStr, data] of Object.entries(profiles)) {
-          const uid = parseInt(userIdStr);
-          if (!data.user) continue;
+      const existingUserCount = await this.db.users.count();
+      const progSyncKey = "initial_progress_synced_v36";
+      if (existingUserCount === 0 || localStorage.getItem(progSyncKey) !== "1") {
+        const resProg = await fetch("initial_progress.json");
+        if (resProg.ok) {
+          const profiles = await resProg.json();
+          for (const [userIdStr, data] of Object.entries(profiles)) {
+            const uid = parseInt(userIdStr);
+            if (!data.user) continue;
 
-          const localExists = await this.db.users.get(uid);
-          if (!localExists) {
-            console.log(`Brakujące konto w IndexedDB: ${data.user.username} (ID: ${uid}). Przywracanie postępów...`);
-            await this.importUserProfile(uid, data);
-          } else {
-            if (data.user.xp && data.user.xp > (localExists.xp || 0)) {
-              console.log(`Aktualizacja XP dla ${data.user.username} (ID: ${uid}): ${localExists.xp} -> ${data.user.xp}`);
-              await this.db.users.update(uid, { xp: data.user.xp, level: data.user.level || localExists.level });
-              if (parseInt(localStorage.getItem("uid")) === uid) {
-                localStorage.setItem("uxp", data.user.xp);
+            const localExists = await this.db.users.get(uid);
+            if (!localExists) {
+              console.log(`Brakujące konto w IndexedDB: ${data.user.username} (ID: ${uid}). Przywracanie postępów...`);
+              await this.importUserProfile(uid, data);
+            } else {
+              if (data.user.xp && data.user.xp > (localExists.xp || 0)) {
+                console.log(`Aktualizacja XP dla ${data.user.username} (ID: ${uid}): ${localExists.xp} -> ${data.user.xp}`);
+                await this.db.users.update(uid, { xp: data.user.xp, level: data.user.level || localExists.level });
+                if (parseInt(localStorage.getItem("uid")) === uid) {
+                  localStorage.setItem("uxp", data.user.xp);
+                }
               }
-            }
-            // Sync missing achievements from initial_progress.json
-            if (data.achievements && data.achievements.length > 0) {
-              const localAch = new Set(
-                (await this.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id)
-              );
-              const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
-              if (toAdd.length > 0) {
-                console.log(`Przywracanie ${toAdd.length} osiągnięć dla ${data.user.username}:`, toAdd.map(a => a.badge_id));
-                await this.db.achievements.bulkAdd(toAdd.map(a => ({
-                  user_id: uid,
-                  badge_id: a.badge_id,
-                  earned_at: a.earned_at || new Date().toISOString()
-                })));
+              if (data.achievements && data.achievements.length > 0) {
+                const localAch = new Set(
+                  (await this.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id)
+                );
+                const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
+                if (toAdd.length > 0) {
+                  console.log(`Przywracanie ${toAdd.length} osiągnięć dla ${data.user.username}:`, toAdd.map(a => a.badge_id));
+                  await this.db.achievements.bulkAdd(toAdd.map(a => ({
+                    user_id: uid,
+                    badge_id: a.badge_id,
+                    earned_at: a.earned_at || new Date().toISOString()
+                  })));
+                }
               }
             }
           }
-        }
 
-        if (!localStorage.getItem("uid")) {
-          const firstId = Object.keys(profiles)[0];
-          if (firstId) {
-            localStorage.setItem("uid", firstId);
-            localStorage.setItem("uname", profiles[firstId].user.username);
-            localStorage.setItem("uxp", profiles[firstId].user.xp || 0);
+          if (!localStorage.getItem("uid")) {
+            const firstId = Object.keys(profiles)[0];
+            if (firstId) {
+              localStorage.setItem("uid", firstId);
+              localStorage.setItem("uname", profiles[firstId].user.username);
+              localStorage.setItem("uxp", profiles[firstId].user.xp || 0);
+            }
           }
+          localStorage.setItem(progSyncKey, "1");
         }
       }
     } catch (err) {
@@ -819,11 +817,10 @@ const DB = {
         { type: "hands_free",          desc: "Ukończ Audionaukę",                                target: 1, xp: 50,  icon: "🎧" },
         // Combo Trio — ukończ 3 różne ćwiczenia w jednej sesji
         { type: "combo_trio",          desc: "Ukończ Speed Round, Match Pairs i Super-Quiz",     target: 3, xp: 120, icon: "🎯" },
-        // Flashcards
-        { type: "flashcards",          desc: "Przejrzyj 20 fiszek",                              target: 20, xp: 60,  icon: "🃏" },
-        { type: "flashcards",          desc: "Przejrzyj 50 fiszek",                              target: 50, xp: 120, icon: "🃏" },
+        // Trening Dnia (Smart Mix)
+        { type: "smart_mix",           desc: "Ukończ Trening Dnia (Smart Mix)",                  target: 1, xp: 85,  icon: "⚡" },
         // Wymowa / Trener wymowy
-        { type: "pronunciation",       desc: "Ukończ Trening Wymowy",                            target: 1, xp: 75,  icon: "🎙️" },
+        { type: "voice_coach",         desc: "Ukończ Trening Wymowy",                            target: 1, xp: 75,  icon: "🎙️" },
         // Seria XP — zdobądź XP w ciągu dnia
         { type: "daily_xp",            desc: "Zdobądź 100 XP dzisiaj",                           target: 100, xp: 80, icon: "⭐" },
         { type: "daily_xp",            desc: "Zdobądź 200 XP dzisiaj",                           target: 200, xp: 150, icon: "🌟" },
@@ -1163,7 +1160,16 @@ const DB = {
     let current = streakRow.current_streak;
     if (diffDays === 1) {
       current += 1;
-    } else if (diffDays > 1) {
+    } else if (diffDays === 2) {
+      const inv = this._getLocalInventory(userId);
+      if ((inv.streak_freezes || 0) > 0) {
+        inv.streak_freezes -= 1;
+        this._saveLocalInventory(userId, inv);
+        current += 1;
+      } else {
+        current = 1;
+      }
+    } else if (diffDays > 2) {
       current = 1;
     }
 
@@ -1177,6 +1183,24 @@ const DB = {
     };
     await this.db.streak.put(updated);
     return updated;
+  },
+
+  _localIso(d = new Date()) {
+    const dt = (d instanceof Date) ? d : new Date(d);
+    if (isNaN(dt.getTime())) return '';
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  },
+
+  _getLocalInventory(userId) {
+    try {
+      const raw = localStorage.getItem(`shop_inv_${userId}`);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { streak_freezes: 0, combo_shields: 0, pro_unlocked: false, last_chest_date: null };
+  },
+
+  _saveLocalInventory(userId, inv) {
+    try { localStorage.setItem(`shop_inv_${userId}`, JSON.stringify(inv)); } catch (_) {}
   },
 
   // Spaced Repetition Algorithm SM-2 helper
@@ -1377,8 +1401,12 @@ const DB = {
         }
         
         const users = await this.db.users.toArray();
-        users.sort((a,b) => (b.xp || 0) - (a.xp || 0));
-        return users;
+        const enriched = await Promise.all(users.map(async u => {
+          const znamCount = await this.db.words.where({ user_id: u.id, status: "ZNAM" }).count();
+          return { ...u, znam_count: znamCount };
+        }));
+        enriched.sort((a,b) => (b.xp || 0) - (a.xp || 0));
+        return enriched;
       }
 
       // 6. GET /api/stats/review
@@ -1423,12 +1451,12 @@ const DB = {
         for (let i = days - 1; i >= 0; i--) {
           const d = new Date(now);
           d.setDate(now.getDate() - i);
-          const dStr = d.toISOString().slice(0, 10);
+          const dStr = this._localIso(d);
           historyMap[dStr] = { day: dStr, total: 0, correct: 0, xp: 0 };
         }
 
         for (const s of sessions) {
-          const day = s.session_date ? s.session_date.slice(0, 10) : "";
+          const day = s.session_date ? this._localIso(s.session_date) : "";
           if (historyMap[day]) {
             historyMap[day].total += s.words_practiced || 0;
             historyMap[day].correct += s.correct || 0;
@@ -1445,6 +1473,7 @@ const DB = {
         const grouped = {};
         for (const s of sessions) {
           const type = s.exercise_type;
+          if (!type || type === "quest_reward" || type === "weekly_challenge_reward") continue;
           if (!grouped[type]) {
             grouped[type] = { exercise_type: type, sessions: 0, total_words: 0, total_correct: 0 };
           }
@@ -1453,13 +1482,22 @@ const DB = {
           grouped[type].total_correct += s.correct;
         }
 
-        return Object.values(grouped).map(g => ({
-          exercise_type: g.exercise_type,
-          sessions: g.sessions,
-          total_words: g.total_words,
-          total_correct: g.total_correct,
-          accuracy: g.total_words > 0 ? Math.round((g.total_correct / g.total_words) * 100) : 0
-        }));
+        return Object.values(grouped).map(g => {
+          let acc = 0;
+          if (g.total_words > 0) {
+            const isScore100 = ['debate_it', 'dialogue', 'sentence_translation'].includes(g.exercise_type) || g.total_correct > g.total_words;
+            acc = isScore100
+              ? Math.min(100, Math.round(g.total_correct / g.total_words))
+              : Math.min(100, Math.round((g.total_correct / g.total_words) * 100));
+          }
+          return {
+            exercise_type: g.exercise_type,
+            sessions: g.sessions,
+            total_words: g.total_words,
+            total_correct: g.total_correct,
+            accuracy: acc
+          };
+        });
       }
 
       // 10. GET /api/stats/promotions
@@ -1800,6 +1838,7 @@ const DB = {
         else if (type === "hands_free") rate = 2;
         else if (type === "quick_challenge") rate = 5;
         else if (type === "smart_mix") rate = 6;
+        else if (type === "reader") rate = 15;
         else if (type === "srs") rate = 4; // SRS: per-card XP ~3-5, average 4
 
         // If frontend passes xp_earned directly (e.g. SRS accumulated), use it
@@ -1827,21 +1866,29 @@ const DB = {
         }
 
         const streak = await this.updateStreak(userId);
-        const qDone1 = await this.updateQuestProgress(userId, "session", 1);
-        let qAmt = 1;
-        if (type === "speed_round") {
-          qAmt = Math.max(1, correct !== undefined ? correct : (data.score || 0));
-        }
-        const qDone2 = await this.updateQuestProgress(userId, type, qAmt);
-        let qDone = [...qDone1, ...qDone2];
-        if (type === "flashcards" && words > 0) {
-          const qDone3 = await this.updateQuestProgress(userId, "flashcards", words);
-          qDone = [...qDone, ...qDone3];
-        }
-        // sentence_translation: track individual sentences count (data.sentences_count)
-        if (type === "sentence_translation" && data.sentences_count > 0) {
-          const qSent = await this.updateQuestProgress(userId, "sentence_translation", data.sentences_count - 1);
-          qDone = [...qDone, ...qSent];
+        const isCompleted = data.completed !== false;
+        let qDone = [];
+        if (isCompleted) {
+          const qDone1 = await this.updateQuestProgress(userId, "session", 1);
+          let qAmt = 1;
+          if (type === "speed_round") {
+            qAmt = Math.max(1, correct !== undefined ? correct : (data.score || 0));
+          }
+          const qDone2 = await this.updateQuestProgress(userId, type, qAmt);
+          qDone = [...qDone1, ...qDone2];
+          if (type === "flashcards" && words > 0) {
+            const qDone3 = await this.updateQuestProgress(userId, "flashcards", words);
+            qDone = [...qDone, ...qDone3];
+          }
+          if (type === "smart_mix" && (data.srs_done || 0) > 0) {
+            const qSrs = await this.updateQuestProgress(userId, "srs", data.srs_done);
+            qDone = [...qDone, ...qSrs];
+          }
+          // sentence_translation: track individual sentences count (data.sentences_count)
+          if (type === "sentence_translation" && data.sentences_count > 0) {
+            const qSent = await this.updateQuestProgress(userId, "sentence_translation", data.sentences_count - 1);
+            qDone = [...qDone, ...qSent];
+          }
         }
         // daily_xp: update progress with XP earned this session
         if (xpEarned > 0) {
@@ -1854,7 +1901,7 @@ const DB = {
         const finalXp = uFinal ? uFinal.xp : resXp.xp;
 
         // Aktualizuj wyzwania tygodniowe
-        const wDone1 = await this.updateWeeklyChallengeProgress(userId, 'session_weekly', 1);
+        const wDone1 = isCompleted ? await this.updateWeeklyChallengeProgress(userId, 'session_weekly', 1) : [];
         let wDone2 = [];
         if (xpEarned > 0) {
           wDone2 = await this.updateWeeklyChallengeProgress(userId, 'xp_weekly', xpEarned);
@@ -2083,13 +2130,39 @@ const DB = {
       if (method === "GET" && path === "/api/exercise/debate/init") {
         const topic = params.get("topic") || "Is Remote Work Better Than Office Work?";
         const stance = params.get("stance") || "FOR";
+        const today = new Date().toISOString().slice(0, 10);
+        const srsDue = (await this.db.srs_cards.where("user_id").equals(userId).toArray())
+          .filter(c => !c.next_review || c.next_review <= today)
+          .slice(0, 2);
+        const injectSrs = (vocab = []) => {
+          const existing = new Set(vocab.map(v => (v.word || "").toLowerCase()));
+          const out = [...vocab];
+          for (const c of srsDue) {
+            const wl = (c.word || "").toLowerCase();
+            if (wl && !existing.has(wl)) {
+              out.unshift({ word: c.word, translation: c.translation, from_srs: true, srs_id: c.id });
+              existing.add(wl);
+            } else {
+              out.forEach(v => {
+                if ((v.word || "").toLowerCase() === wl) { v.from_srs = true; v.srs_id = c.id; }
+              });
+            }
+          }
+          return out.slice(0, 5);
+        };
         
         try {
           const controller = new AbortController();
           const tid = setTimeout(() => controller.abort(), 12000);
           const resp = await fetch(url, { headers: { 'X-User-Id': userId.toString() }, signal: controller.signal });
           clearTimeout(tid);
-          if (resp.ok) { const d = await resp.json(); if (d && d.ai_opening_en) return d; }
+          if (resp.ok) {
+            const d = await resp.json();
+            if (d && d.ai_opening_en) {
+              d.key_vocab = injectSrs(d.key_vocab || []);
+              return d;
+            }
+          }
         } catch(e) {}
 
         return {
@@ -2097,11 +2170,11 @@ const DB = {
           ai_stance: stance === 'FOR' ? 'Anti Stance' : 'Pro Stance',
           ai_opening_en: `While discussing '${topic}', we must critically examine whether the advantages truly balance out the potential risks.`,
           ai_opening_pl: `Dyskutując o '${topic}', musimy krytycznie zbadać, czy zalety rzeczywiście równoważą potencjalne ryzyka.`,
-          key_vocab: [
+          key_vocab: injectSrs([
             { word: "perspective", translation: "perspektywa" },
             { word: "advantage", translation: "zaleta" },
             { word: "consequence", translation: "konsekwencja" }
-          ]
+          ])
         };
       }
 
@@ -2159,7 +2232,7 @@ const DB = {
           // B. W przeciwnym razie spróbuj pobrać z lokalnego serwera
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
             const response = await fetch(url, {
               headers: { 'X-User-Id': userId.toString() },
               signal: controller.signal
@@ -2205,7 +2278,7 @@ const DB = {
           // B. W przeciwnym razie spróbuj pobrać z lokalnego serwera
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
             const response = await fetch(url, {
               headers: { 'X-User-Id': userId.toString() },
               signal: controller.signal
@@ -2250,7 +2323,7 @@ const DB = {
           // Try server
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
             const response = await fetch(url, {
               headers: { 'X-User-Id': userId.toString() },
               signal: controller.signal
@@ -2786,6 +2859,90 @@ const DB = {
           });
         }
         return { ok: true, word_id: wordId, word: clean, translation: tr, status: "TROCHE" };
+      }
+
+      // 37. Sklepik Adiego & Skrzynka Dnia
+      if (method === "GET" && path === "/api/shop/state") {
+        const u = await this.db.users.get(userId);
+        const inv = this._getLocalInventory(userId);
+        const today = this._localIso();
+        return {
+          xp: u ? (u.xp || 0) : 0,
+          streak_freezes: inv.streak_freezes || 0,
+          combo_shields: inv.combo_shields || 0,
+          pro_unlocked: !!inv.pro_unlocked,
+          chest_claimed_today: inv.last_chest_date === today
+        };
+      }
+
+      if (method === "POST" && path === "/api/shop/buy") {
+        const prices = { streak_freeze: 500, combo_shield: 200, pro_pack: 400 };
+        const item = data?.item;
+        const cost = prices[item];
+        if (!cost) return { error: "Nieznany przedmiot" };
+        const u = await this.db.users.get(userId);
+        if (!u || (u.xp || 0) < cost) return { error: `Za mało XP (potrzebujesz ${cost} XP)` };
+        const inv = this._getLocalInventory(userId);
+        if (item === "streak_freeze") {
+          if ((inv.streak_freezes || 0) >= 3) return { error: "Masz już maksymalnie 3 Zamrożenia Serii" };
+          inv.streak_freezes = (inv.streak_freezes || 0) + 1;
+        } else if (item === "combo_shield") {
+          if ((inv.combo_shields || 0) >= 3) return { error: "Masz już maksymalnie 3 Tarcze Combo" };
+          inv.combo_shields = (inv.combo_shields || 0) + 1;
+        } else if (item === "pro_pack") {
+          if (inv.pro_unlocked) return { error: "Pakiet Pro jest już odblokowany" };
+          inv.pro_unlocked = true;
+        }
+        await this.db.users.update(userId, { xp: (u.xp || 0) - cost });
+        this._saveLocalInventory(userId, inv);
+        const uNew = await this.db.users.get(userId);
+        const today = new Date().toISOString().slice(0, 10);
+        return {
+          ok: true,
+          xp: uNew ? uNew.xp : 0,
+          streak_freezes: inv.streak_freezes || 0,
+          combo_shields: inv.combo_shields || 0,
+          pro_unlocked: !!inv.pro_unlocked,
+          chest_claimed_today: inv.last_chest_date === today
+        };
+      }
+
+      if (method === "POST" && path === "/api/shop/use-shield") {
+        const inv = this._getLocalInventory(userId);
+        if ((inv.combo_shields || 0) <= 0) return { ok: false, combo_shields: 0 };
+        inv.combo_shields -= 1;
+        this._saveLocalInventory(userId, inv);
+        return { ok: true, combo_shields: inv.combo_shields };
+      }
+
+      if (method === "POST" && path === "/api/shop/claim-chest") {
+        const today = this._localIso();
+        const inv = this._getLocalInventory(userId);
+        if (inv.last_chest_date === today) return { error: "Dzisiejsza skrzynka została już otwarta!" };
+        const roll = Math.random();
+        let reward;
+        if (roll < 0.35 && (inv.streak_freezes || 0) < 3) {
+          inv.streak_freezes = (inv.streak_freezes || 0) + 1;
+          reward = { kind: "streak_freeze", amount: 1, label: "🧊 +1 Zamrożenie Serii!" };
+        } else if (roll < 0.65) {
+          await this.addUserXp(userId, 100);
+          reward = { kind: "xp", amount: 100, label: "💎 +100 XP ze Skrzynki Dnia!" };
+        } else {
+          await this.addUserXp(userId, 50);
+          reward = { kind: "xp", amount: 50, label: "🎁 +50 XP ze Skrzynki Dnia!" };
+        }
+        inv.last_chest_date = today;
+        this._saveLocalInventory(userId, inv);
+        const uNew = await this.db.users.get(userId);
+        return {
+          ok: true,
+          reward,
+          xp: uNew ? uNew.xp : 0,
+          streak_freezes: inv.streak_freezes || 0,
+          combo_shields: inv.combo_shields || 0,
+          pro_unlocked: !!inv.pro_unlocked,
+          chest_claimed_today: true
+        };
       }
 
       // Fallback: forward unmatched routes to Flask server

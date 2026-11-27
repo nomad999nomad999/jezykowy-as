@@ -84,7 +84,8 @@ Object.assign(Exercise, {
     const wordsHtml = this._dialogueTargetWords.map(w => {
       const used = this._dialogueHistory.some(m => m.role === 'user' && m.text.toLowerCase().includes(w.word.toLowerCase()));
       const rankHtml = w.frequency_rank && w.frequency_rank < 9999 ? `<small style="opacity:0.85;margin-left:2px;font-weight:700">#${w.frequency_rank}</small>` : '';
-      return `<span class="dialogue-word-pill ${used ? 'dialogue-word-used' : ''}">${w.word} ${rankHtml} <small>(${w.translation})</small></span>`;
+      const srsTag = w.from_srs ? '<span class="dialogue-word-srs">🧠 SRS</span> ' : '';
+      return `<span class="dialogue-word-pill ${used ? 'dialogue-word-used' : ''}">${srsTag}${w.word} ${rankHtml} <small>(${w.translation})</small></span>`;
     }).join('');
 
     const chatHtml = this._dialogueHistory.map(m => {
@@ -376,13 +377,25 @@ Object.assign(Exercise, {
       
       const correctnessXp = Math.round(cScore / 10); // 0-10 XP
       const vocabXp = vScore > 0 ? Math.round(vScore / 20) : 0; // 0-5 XP
-      const turnXp = correctnessXp + vocabXp;
+      let turnXp = correctnessXp + vocabXp;
+      let srsCredited = [];
+      const lowerText = text.toLowerCase();
+      for (const w of (this._dialogueTargetWords || [])) {
+        if (w.from_srs && w.srs_id && !w._srsCredited && lowerText.includes((w.word || '').toLowerCase())) {
+          w._srsCredited = true;
+          turnXp += 15;
+          srsCredited.push(w.word);
+          API.post('/api/srs/result', { srs_id: w.srs_id, quality: 4 }).catch(() => {});
+        }
+      }
+      if (srsCredited.length && typeof GameFX !== 'undefined') GameFX.playPin();
+      const srsNote = srsCredited.length ? ` <br><strong style="color:#c084fc">🧠 Zaliczono powtórkę SRS: ${srsCredited.join(', ')} (+${srsCredited.length * 15} XP)!</strong>` : '';
       
       this._dialogueHistory[this._dialogueHistory.length - 1].feedback = {
         score: result.score,
         correctness_score: cScore,
         vocabulary_score: vScore,
-        feedback_pl: result.feedback_pl,
+        feedback_pl: (result.feedback_pl || '') + srsNote,
         better_version: result.better_version,
         xp_earned: turnXp
       };

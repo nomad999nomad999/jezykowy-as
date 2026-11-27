@@ -1,7 +1,9 @@
 Object.assign(Exercise, {
 
   async startSentenceBuilder() {
+    const token = this._sessionToken;
     const words = await API.get('/api/exercise/multiple_choice?n=10');
+    if (this._sessionToken !== token) return;
     if (!words || !words.length) {
       document.getElementById('modalBody').innerHTML = '<p style="text-align:center;padding:40px;color:var(--text3)">Brak słów do ćwiczenia. Sklasyfikuj więcej słów!</p>';
       return;
@@ -12,11 +14,24 @@ Object.assign(Exercise, {
     this.score = 0;
     this.xpEarned = 0;
     this.startTime = Date.now();
+    this._sbPrefetch = {};
     this.setScore();
     await this.renderSentenceBuilder();
   },
 
+  _sbFetchItem(wordObj) {
+    if (!wordObj) return Promise.resolve(null);
+    const key = wordObj.word.toLowerCase();
+    if (!this._sbPrefetch[key]) {
+      this._sbPrefetch[key] = API.get(
+        `/api/gemini/sentence_builder?word=${encodeURIComponent(wordObj.word)}&translation=${encodeURIComponent(wordObj.translation || '')}`
+      ).catch(() => null);
+    }
+    return this._sbPrefetch[key];
+  },
+
   async renderSentenceBuilder() {
+    const token = this._sessionToken;
     if (this.idx >= this.data.length) { this.showSentenceBuilderResult(); return; }
     this.setScore();
     const w = this.data[this.idx];
@@ -52,13 +67,14 @@ Object.assign(Exercise, {
         <button class="btn btn-outline" style="margin-top:8px;width:100%;font-size:13px;opacity:0.7" onclick="Exercise.sbSkip()">Pomiń słowo →</button>
       </div>`;
 
-    // Load sentence from Gemini safely with client-side fallback
-    let res = null;
-    try {
-      res = await API.get(`/api/gemini/sentence_builder?word=${encodeURIComponent(w.word)}&translation=${encodeURIComponent(w.translation)}`);
-    } catch(e) {
-      console.warn("Error fetching sentence_builder:", e);
+    // Prefetch next word in background while user solves current one
+    if (this.idx + 1 < this.data.length) {
+      this._sbFetchItem(this.data[this.idx + 1]);
     }
+
+    // Load sentence from cache/prefetch or Gemini safely with client-side fallback
+    let res = await this._sbFetchItem(w);
+    if (this._sessionToken !== token) return;
 
     let sentence = (res && typeof res.sentence === 'string' && res.sentence.trim()) ? res.sentence.trim() : '';
     let translationPl = (res && res.translation_pl) ? res.translation_pl : '';
@@ -170,7 +186,7 @@ Object.assign(Exercise, {
       if (area) area.style.borderColor = 'var(--green)';
       // Disable chips
       document.querySelectorAll('.sb-chip').forEach(b => b.disabled = true);
-      setTimeout(() => { this.idx++; this.renderSentenceBuilder(); }, 1400);
+      this.later(() => { this.idx++; this.renderSentenceBuilder(); }, 1400);
     } else {
       if (fb) {
         fb.innerHTML = `❌ Błąd! Poprawne: <em style="color:var(--text2)">${correct}</em>`;
@@ -186,6 +202,7 @@ Object.assign(Exercise, {
   },
 
   showSentenceBuilderResult() {
+    this._completed = true;
     const total = this.data.length;
     const pct = total > 0 ? Math.round(this.score / total * 100) : 0;
     const emoji = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';

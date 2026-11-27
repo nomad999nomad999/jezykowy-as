@@ -229,7 +229,7 @@ Object.assign(Exercise, {
     const playBtn = document.getElementById('hfPlayBtn');
     if (playBtn) playBtn.innerHTML = this.isPlaying ? '⏸️' : '▶️';
     if (!this.isPlaying) {
-      window.speechSynthesis.cancel();
+      Speech.stop();
       this.releaseWakeLock();
     } else {
       this.requestWakeLock();
@@ -238,14 +238,14 @@ Object.assign(Exercise, {
   },
 
   handsFreeNext() {
-    window.speechSynthesis.cancel();
+    Speech.stop();
     this.idx = Math.min(this.idx + 1, this.data.length);
     this.isPlaying = true;
     this.startNewHandsFreeLoop();
   },
 
   handsFreePrev() {
-    window.speechSynthesis.cancel();
+    Speech.stop();
     this.idx = Math.max(this.idx - 1, 0);
     this.isPlaying = true;
     this.startNewHandsFreeLoop();

@@ -87,16 +87,20 @@ const GameFX = {
     setTimeout(() => wrap.remove(), 2600);
   },
 
-  showCombo(combo, bonusXp = 0) {
+  showCombo(combo, bonusXp = 0, shielded = false) {
     if (combo < 2) return;
     document.querySelectorAll('.fx-combo-pill').forEach(el => el.remove());
     const el = document.createElement('div');
     const isMega = combo >= 8;
     const isHot = combo >= 5;
-    el.className = 'fx-combo-pill' + (isMega ? ' fx-combo-mega' : isHot ? ' fx-combo-hot' : '');
-    const icon = isMega ? '💥' : isHot ? '⚡' : '🔥';
-    const label = isMega ? 'MEGA COMBO' : 'COMBO';
-    el.innerHTML = `${icon} ${label} x${combo}!${bonusXp > 0 ? ` <span class="fx-combo-xp">+${bonusXp} XP</span>` : ''}`;
+    el.className = 'fx-combo-pill' + (shielded ? ' fx-combo-shield' : isMega ? ' fx-combo-mega' : isHot ? ' fx-combo-hot' : '');
+    if (shielded) {
+      el.innerHTML = `🛡️ Tarcza obroniła Combo x${combo}!`;
+    } else {
+      const icon = isMega ? '💥' : isHot ? '⚡' : '🔥';
+      const label = isMega ? 'MEGA COMBO' : 'COMBO';
+      el.innerHTML = `${icon} ${label} x${combo}!${bonusXp > 0 ? ` <span class="fx-combo-xp">+${bonusXp} XP</span>` : ''}`;
+    }
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
     setTimeout(() => {

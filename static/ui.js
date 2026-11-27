@@ -17,14 +17,20 @@ var UI = window.UI || {
     const enabled = localStorage.getItem('gemini_api_enabled') !== 'false';
     const sfxEnabled = localStorage.getItem('sfx_enabled') !== 'false';
     const key = localStorage.getItem('gemini_api_key') || '';
+    const dailyGoal = typeof AdiShop !== 'undefined' ? AdiShop.getDailyGoal() : 100;
+    const enVoice = typeof Speech !== 'undefined' ? Speech.getEnVoicePref() : 'en-US-AriaNeural';
     
     const enabledCheckbox = document.getElementById('settingsGeminiEnabled');
     const sfxCheckbox = document.getElementById('settingsSfxEnabled');
+    const goalSelect = document.getElementById('settingsDailyGoal');
+    const voiceSelect = document.getElementById('settingsEnVoice');
     const keySection = document.getElementById('settingsGeminiKeySection');
     const keyInput = document.getElementById('settingsGeminiKey');
 
     enabledCheckbox.checked = enabled;
     if (sfxCheckbox) sfxCheckbox.checked = sfxEnabled;
+    if (goalSelect) goalSelect.value = String(dailyGoal);
+    if (voiceSelect) voiceSelect.value = enVoice;
     keyInput.value = key;
     keySection.style.display = enabled ? 'block' : 'none';
 
@@ -42,12 +48,23 @@ var UI = window.UI || {
   saveSettings() {
     const enabled = document.getElementById('settingsGeminiEnabled').checked;
     const sfxCheckbox = document.getElementById('settingsSfxEnabled');
+    const goalSelect = document.getElementById('settingsDailyGoal');
+    const voiceSelect = document.getElementById('settingsEnVoice');
     const key = document.getElementById('settingsGeminiKey').value.trim();
     localStorage.setItem('gemini_api_enabled', enabled ? 'true' : 'false');
     if (sfxCheckbox) localStorage.setItem('sfx_enabled', sfxCheckbox.checked ? 'true' : 'false');
+    if (goalSelect && typeof AdiShop !== 'undefined') AdiShop.setDailyGoal(goalSelect.value);
+    if (voiceSelect) localStorage.setItem('tts_en_voice', voiceSelect.value);
     localStorage.setItem('gemini_api_key', key);
     alert('Ustawienia zapisane pomyślnie! 💾');
     this.closeSettings();
+    if (typeof Home !== 'undefined' && document.getElementById('page-home')?.classList.contains('active')) Home.load();
+  },
+
+  testEnVoice() {
+    const voiceSelect = document.getElementById('settingsEnVoice');
+    if (voiceSelect) localStorage.setItem('tts_en_voice', voiceSelect.value);
+    Speech.speak('Hello! Welcome back to your English training session.');
   }
 };
 
@@ -72,7 +89,7 @@ const Stats = {
     if (questsEl && quests && quests.length) {
       const done = quests.filter(q => q.completed).length;
       const badge = document.getElementById('questsBadge');
-      if (badge) badge.textContent = `${done}/3 ukończone`;
+      if (badge) badge.textContent = `${done}/${quests.length} ukończone`;
       questsEl.innerHTML = quests.map(q => {
         const pct = Math.min(100, Math.round(q.progress / q.target * 100));
         const isDone = q.completed;
@@ -251,14 +268,24 @@ const Stats = {
     }
 
     // Dokładność per ćwiczenie
-    const exNames = { flashcards:'🃏 Fiszki', multiple_choice:'🎯 Wybór', fill_blank:'✍️ Luka', match_pairs:'🔗 Pary', speed_round:'⚡ Speed', context:'🧩 AI' };
+    const exNames = {
+      flashcards:'🃏 Fiszki', multiple_choice:'🎯 Wybór', fill_blank:'✍️ Test pisowni',
+      match_pairs:'🔗 Pary', speed_round:'⚡ Speed Round', context:'🧩 Kontekst AI',
+      super_quiz:'🏆 Super-Quiz', quick_challenge:'⏱️ Szybkie Wyzwanie',
+      srs:'🧠 Powtórka SRS', sentence_builder:'🔤 Budowanie zdań',
+      daily_fact:'🧪 Ciekawostka Dnia', rpg_adventure:'⚔️ Przygoda RPG',
+      dialogue:'💬 Symulator Dialogu', debate_it:'⚖️ Debate It!',
+      sentence_translation:'🗣️ Tłumaczenie Zdań', voice_coach:'🎙️ Trener Wymowy',
+      hands_free:'🎧 Audionauka', smart_mix:'⚡ Trening Dnia', reader:'📖 Czytnik tekstu'
+    };
+    const visibleEx = (exercises || []).filter(e => e.exercise_type && !e.exercise_type.endsWith('_reward'));
     const exEl = document.getElementById('exerciseStats');
     if (exEl) {
-      if (!exercises.length) {
+      if (!visibleEx.length) {
         exEl.innerHTML = '<p style="color:var(--text3);font-size:13px;text-align:center">Brak sesji ćwiczeń</p>';
       } else {
-        exEl.innerHTML = exercises.map(e => {
-          const acc = e.accuracy || 0;
+        exEl.innerHTML = visibleEx.map(e => {
+          const acc = Math.min(100, e.accuracy || 0);
           const color = acc >= 70 ? 'var(--green)' : acc >= 40 ? 'var(--yellow)' : 'var(--red)';
           return `<div class="ex-stat-row">
             <span class="ex-stat-name">${exNames[e.exercise_type] || e.exercise_type}</span>

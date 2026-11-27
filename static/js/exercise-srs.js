@@ -136,6 +136,7 @@ Object.assign(Exercise, {
   },
 
   showSRSResult() {
+    this._completed = true;
     const total = this.data.length;
     const pct = total > 0 ? Math.round(this.score / total * 100) : 0;
     const emoji = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';

@@ -178,7 +178,7 @@ Object.assign(Exercise, {
 
     await API.post('/api/review_result', { word_id: w.id, correct: ok });
 
-    setTimeout(() => {
+    this.later(() => {
       this.idx++;
       this.loadFB();
     }, ok ? 1500 : 2500);
@@ -217,7 +217,7 @@ Object.assign(Exercise, {
       this.mpMatched++; this.score++;
       this.recordAnswer(true);
       this.mpSel = null;
-      if (this.mpMatched === this.data.length) setTimeout(() => this.showResult(), 600);
+      if (this.mpMatched === this.data.length) this.later(() => this.showResult(), 600);
     } else {
       a.classList.remove('selected'); a.classList.add('wrong-flash'); b.classList.add('wrong-flash');
       this.recordAnswer(false);
@@ -280,7 +280,7 @@ Object.assign(Exercise, {
     if (btns[idx]) { btns[idx].classList.add(ok ? 'correct' : 'wrong'); btns[idx].disabled = true; }
     
     if (this.srAnswerTimeout) clearTimeout(this.srAnswerTimeout);
-    this.srAnswerTimeout = setTimeout(() => {
+    this.srAnswerTimeout = this.later(() => {
       this.srAnswerTimeout = null;
       this.idx++;
       this.renderSpeed();

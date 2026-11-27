@@ -5,6 +5,36 @@ Object.assign(Exercise, {
   },
 
   _debateRenderTopicPicker() {
+    const proUnlocked = typeof AdiShop !== 'undefined' && AdiShop.state?.pro_unlocked;
+    const proHtml = proUnlocked ? `
+      <div style="font-size:11px;font-weight:700;color:var(--amber);text-transform:uppercase;margin:8px 0 4px">🎭 Scenariusze Pro (Odblokowane!)</div>
+      <button class="ex-card" style="padding:14px;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.4);text-align:left;width:100%" onclick="Exercise._debateInitSession('Negotiating a Higher Salary With Your Manager', 'FOR')">
+        <span style="font-size:22px;margin-right:12px;float:left">💼</span>
+        <div style="display:inline-block;vertical-align:middle;width:calc(100% - 40px)">
+          <strong style="color:var(--text1);display:block">Negotiating a Higher Salary</strong>
+          <span style="color:var(--text3);font-size:12px">Biznes i argumentacja w sprawie podwyżki.</span>
+        </div>
+      </button>
+      <button class="ex-card" style="padding:14px;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.4);text-align:left;width:100%" onclick="Exercise._debateInitSession('Should a 4-Day Workweek Become Standard?', 'FOR')">
+        <span style="font-size:22px;margin-right:12px;float:left">⏳</span>
+        <div style="display:inline-block;vertical-align:middle;width:calc(100% - 40px)">
+          <strong style="color:var(--text1);display:block">4-Day Workweek For Everyone?</strong>
+          <span style="color:var(--text3);font-size:12px">Produktywność, work-life balance, ekonomia.</span>
+        </div>
+      </button>
+      <button class="ex-card" style="padding:14px;background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.4);text-align:left;width:100%" onclick="Exercise._debateInitSession('Should Humanity Prioritize Colonizing Mars?', 'FOR')">
+        <span style="font-size:22px;margin-right:12px;float:left">🪐</span>
+        <div style="display:inline-block;vertical-align:middle;width:calc(100% - 40px)">
+          <strong style="color:var(--text1);display:block">Should We Colonize Mars?</strong>
+          <span style="color:var(--text3);font-size:12px">Kosmos vs problemy na Ziemi.</span>
+        </div>
+      </button>
+    ` : `
+      <button class="btn btn-outline" style="width:100%;font-size:12px;color:var(--amber);border-color:rgba(245,158,11,0.35)" onclick="Exercise.close();AdiShop.open()">
+        🔒 Odblokuj 3 elitarne debaty Pro w Sklepiku Adiego (400 XP)
+      </button>
+    `;
+
     document.getElementById('modalBody').innerHTML = `
       <div style="padding:16px;max-width:520px;margin:0 auto;text-align:center">
         <div style="font-size:42px;margin-bottom:8px">⚖️</div>
@@ -51,6 +81,7 @@ Object.assign(Exercise, {
               <span style="color:var(--text3);font-size:12px">Ekologia i czyste powietrze vs swoboda przemieszczania się.</span>
             </div>
           </button>
+          ${proHtml}
         </div>
       </div>`;
   },
@@ -88,7 +119,8 @@ Object.assign(Exercise, {
   _debateRenderChat() {
     const vocabHtml = this._debateKeyVocab.map(v => {
       const used = this._debateHistory.some(m => m.role === 'user' && m.text.toLowerCase().includes(v.word.toLowerCase()));
-      return `<span class="dialogue-word-pill ${used ? 'dialogue-word-used' : ''}">${v.word} <small>(${v.translation})</small></span>`;
+      const srsTag = v.from_srs ? '<span class="dialogue-word-srs">🧠 SRS</span> ' : '';
+      return `<span class="dialogue-word-pill ${used ? 'dialogue-word-used' : ''}">${srsTag}${v.word} <small>(${v.translation})</small></span>`;
     }).join('');
 
     const chatHtml = this._debateHistory.map(m => {
@@ -305,11 +337,23 @@ Object.assign(Exercise, {
 
       const result = await API.post('/api/exercise/debate/reply', payload);
       const score = typeof result.argument_score === 'number' ? result.argument_score : 80;
-      const turnXp = Math.round(score / 8); // ~10-15 XP per turn
+      let turnXp = Math.round(score / 8); // ~10-15 XP per turn
+      let srsCredited = [];
+      const lowerText = text.toLowerCase();
+      for (const v of (this._debateKeyVocab || [])) {
+        if (v.from_srs && v.srs_id && !v._srsCredited && lowerText.includes((v.word || '').toLowerCase())) {
+          v._srsCredited = true;
+          turnXp += 15;
+          srsCredited.push(v.word);
+          API.post('/api/srs/result', { srs_id: v.srs_id, quality: 4 }).catch(() => {});
+        }
+      }
+      if (srsCredited.length && typeof GameFX !== 'undefined') GameFX.playPin();
+      const srsNote = srsCredited.length ? ` <br><strong style="color:#c084fc">🧠 Zaliczono powtórkę SRS: ${srsCredited.join(', ')} (+${srsCredited.length * 15} XP)!</strong>` : '';
 
       this._debateHistory[this._debateHistory.length - 1].feedback = {
         score: score,
-        feedback_pl: result.feedback_pl,
+        feedback_pl: (result.feedback_pl || '') + srsNote,
         xp_earned: turnXp
       };
 
@@ -324,7 +368,7 @@ Object.assign(Exercise, {
       if (result.ai_reply_en) Speech.speak(result.ai_reply_en);
 
       if (result.is_debate_complete || this._debateTurn > this._debateMaxTurns) {
-        setTimeout(() => this._debateShowResult(), 4500);
+        this.later(() => this._debateShowResult(), 4500);
       } else {
         if (status) status.textContent = "Twój ruch! Odpowiedz na argument AI.";
         if (micBtn) micBtn.disabled = false;
@@ -339,6 +383,7 @@ Object.assign(Exercise, {
   },
 
   _debateShowResult() {
+    this._completed = true;
     const avgScore = this.total > 0 ? Math.round(this.score / this.total) : 0;
     const rankLabel = avgScore >= 85 ? 'Retoryczny Mistrz 🏆' : avgScore >= 65 ? 'Skuteczny Dyskutant ⚖️' : 'Adept Debaty 📚';
 
@@ -349,7 +394,7 @@ Object.assign(Exercise, {
         <p style="color:var(--text3);font-size:14px;margin-bottom:16px">${this._debateTopic}</p>
 
         <div style="background:var(--card);border-radius:16px;border:1px solid var(--border);padding:18px;margin:16px 0;text-align:center">
-          <span style="color:var(--text3);font-size:12px;display:block;margin-bottom:4px">TWÓJ KROK RETORYCZNY</span>
+          <span style="color:var(--text3);font-size:12px;display:block;margin-bottom:4px">ŚREDNIA OCENA RETORYKI</span>
           <strong style="color:var(--amber);font-size:22px;display:block">${rankLabel}</strong>
           <span style="font-size:14px;color:var(--green);font-weight:600;margin-top:6px;display:block">Średnia jakość argumentacji: ${avgScore}/100</span>
         </div>

@@ -81,11 +81,11 @@ Object.assign(Exercise, {
     if (!this._dfFact || !this._dfFact.fact) return;
     const btn = document.getElementById('dfTtsBtn');
     if (this._dfIsSpeaking) {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      Speech.stop();
       this._dfIsSpeaking = false;
       if (btn) btn.innerHTML = '🔊 Lektor (EN)';
     } else {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      Speech.stop();
       const cleanText = this._dfFact.fact.replace(/\*\*/g, '');
       this._dfIsSpeaking = true;
       if (btn) btn.innerHTML = '⏸️ Zatrzymaj EN';
@@ -101,11 +101,11 @@ Object.assign(Exercise, {
     if (!this._cleanPlText) return;
     const btn = document.getElementById('dfTtsPlBtn');
     if (this._dfIsSpeakingPl) {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      Speech.stop();
       this._dfIsSpeakingPl = false;
       if (btn) btn.innerHTML = '🇵🇱 Lektor (PL)';
     } else {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      Speech.stop();
       this._dfIsSpeakingPl = true;
       if (btn) btn.innerHTML = '⏸️ Zatrzymaj PL';
       Speech.speakPl(this._cleanPlText).then(() => {
@@ -316,10 +316,13 @@ Object.assign(Exercise, {
   _dfStartQuiz() {
     this._dfQuestionNum = 0;
     this._dfCorrectThisFact = 0;
+    this._dfQuestionAnswered = false;
     this._dfRenderQuestion();
   },
 
   _dfRenderQuestion() {
+    this._dfQuestionAnswered = false;
+    if (this._dfNextTimer) { clearTimeout(this._dfNextTimer); this._dfNextTimer = null; }
     const q = this._dfFact.questions[this._dfQuestionNum];
     const qn = this._dfQuestionNum + 1;
     const fn = this._dfFactNum + 1;
@@ -369,7 +372,9 @@ Object.assign(Exercise, {
   },
 
   _dfAnswer(isTrue) {
-    if (this._dfNextTimer) clearTimeout(this._dfNextTimer);
+    if (this._dfQuestionAnswered) return;
+    this._dfQuestionAnswered = true;
+    if (this._dfNextTimer) { clearTimeout(this._dfNextTimer); this._dfNextTimer = null; }
     const q = this._dfFact.questions[this._dfQuestionNum];
     const correct = (isTrue === true && q.answer === true) || (isTrue === false && q.answer === false);
     this.recordAnswer(correct);
@@ -397,10 +402,13 @@ Object.assign(Exercise, {
           </button>
         </div>`;
     }
-    this._dfNextTimer = setTimeout(() => this._dfNextQuestion(), 5000);
+    this._dfNextTimer = this.later(() => this._dfNextQuestion(), 5000);
   },
 
   _dfNextQuestion() {
+    if (this._dfNextTimer) { clearTimeout(this._dfNextTimer); this._dfNextTimer = null; }
+    if (!this._dfQuestionAnswered) return;
+    this._dfQuestionAnswered = false;
     this._dfQuestionNum++;
     if (this._dfQuestionNum < 3) {
       this._dfRenderQuestion();
@@ -435,6 +443,7 @@ Object.assign(Exercise, {
   },
 
   _dfShowResult() {
+    this._completed = true;
     const total = 9; // 3 facts × 3 questions
     const pct = Math.round(this.score / total * 100);
     const emoji = pct >= 80 ? '🏆' : pct >= 55 ? '👍' : '💪';

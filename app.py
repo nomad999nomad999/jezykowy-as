@@ -34,6 +34,7 @@ XP_TABLE = {
     "rpg_adventure": 10,    # interaktywna przygoda RPG
     "dialogue": 8,          # symulator rozmówek (głosowy) - xp per wypowiedź
     "smart_mix": 6,         # Trening Dnia (Smart Mix)
+    "reader": 15,           # Czytnik własnych tekstów
 }
 
 def _uid():
@@ -48,6 +49,18 @@ def _require_user():
     user = db.get_user_by_id(uid)
     if not user: return None, jsonify({"error": "Użytkownik nie istnieje"}), 401
     return user, None, None
+
+def _optional_user():
+    uid = _uid()
+    return db.get_user_by_id(uid) if uid else None
+
+def _fallback_coca_pool(limit=30):
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            "SELECT word, translation, frequency_rank FROM coca_words WHERE translation != '' ORDER BY RANDOM() LIMIT ?",
+            (limit,)
+        ).fetchall()
+        return [dict(r) for r in rows]
 
 _setup_lock = threading.Lock()
 
@@ -359,10 +372,9 @@ def gemini_fill():
 
 @app.route("/api/gemini/context")
 def gemini_context():
-    user, err, code = _require_user()
-    if err: return err, code
+    user = _optional_user()
     word = request.args.get("word",""); translation = request.args.get("translation","")
-    pool = db.get_words_for_review(("NIE_ZNAM","TROCHE"), 10, user["id"])
+    pool = db.get_words_for_review(("NIE_ZNAM","TROCHE"), 10, user["id"]) if user else _fallback_coca_pool(10)
     distractors = [w["translation"] for w in pool if w["translation"] and w["word"] != word][:3]
     return jsonify(gemini.generate_context_challenge(word, translation, distractors))
 
@@ -374,8 +386,7 @@ def gemini_sentence_builder():
 
 @app.route("/api/gemini/sentence_translation", methods=["GET", "POST"])
 def gemini_sentence_translation():
-    user, err, code = _require_user()
-    if err: return err, code
+    user = _optional_user()
     json_data = request.get_json(silent=True) or {}
     word = request.args.get("word") or json_data.get("word") or ""
     translation = request.args.get("translation") or json_data.get("translation") or ""
@@ -386,9 +397,9 @@ def gemini_sentence_translation():
     seen_list = [w.strip().lower() for w in seen_words.split(",") if w.strip()]
 
     if not word:
-        pool = db.get_words_for_review(("NIE_ZNAM","TROCHE"), 40, user["id"])
+        pool = db.get_words_for_review(("NIE_ZNAM","TROCHE"), 40, user["id"]) if user else _fallback_coca_pool(40)
         fresh_pool = [w for w in pool if w["word"].lower() not in seen_list]
-        if not fresh_pool and pool:
+        if not fresh_pool and pool and user:
             with db.get_conn() as conn:
                 extra = conn.execute(
                     "SELECT * FROM words WHERE user_id = ? AND translation != '' ORDER BY RANDOM() LIMIT 40",
@@ -420,8 +431,7 @@ def gemini_sentence_translation():
 
 @app.route("/api/gemini/evaluate_sentence_translation", methods=["POST"])
 def gemini_evaluate_sentence_translation():
-    user, err, code = _require_user()
-    if err: return err, code
+    user = _optional_user()
     data = request.json or {}
     sentence_pl = data.get("sentence_pl", "")
     expected_en = data.get("expected_en", "")
@@ -435,14 +445,17 @@ def gemini_evaluate_sentence_translation():
     xp_earned = 0
     if score >= 60:
         base_xp = 15 if score >= 85 else 10
-        new_xp, lvl, actual_xp, mult = db.add_xp(user["id"], base_xp)
-        xp_earned = actual_xp
-        with db.get_conn() as conn:
-            conn.execute(
-                "INSERT INTO sessions (user_id,exercise_type,words_practiced,correct,duration_sec,xp_earned) VALUES (?,?,?,?,?,?)",
-                (user["id"], "sentence_translation", 1, 1 if score >= 75 else 0, 0, actual_xp)
-            )
-        db._update_streak(user["id"])
+        if user:
+            new_xp, lvl, actual_xp, mult = db.add_xp(user["id"], base_xp)
+            xp_earned = actual_xp
+            with db.get_conn() as conn:
+                conn.execute(
+                    "INSERT INTO sessions (user_id,exercise_type,words_practiced,correct,duration_sec,xp_earned) VALUES (?,?,?,?,?,?)",
+                    (user["id"], "sentence_translation", 1, 1 if score >= 75 else 0, 0, actual_xp)
+                )
+            db._update_streak(user["id"])
+        else:
+            xp_earned = base_xp
         
     eval_res["xp_earned"] = xp_earned
     return jsonify(eval_res)
@@ -505,8 +518,7 @@ def gemini_rpg_adventure():
 
 @app.route("/api/exercise/daily_fact")
 def daily_fact():
-    user, err, code = _require_user()
-    if err: return err, code
+    user = _optional_user()
     category = request.args.get("category", "biology")
     seen = request.args.get("seen", "")
     cats = {
@@ -522,59 +534,88 @@ def daily_fact():
         "culture": ("Culture & Pop Culture", "Popkultura i Sztuka"),
     }
     cat_en, cat_pl = cats.get(category, ("Biology", "Biologia"))
-    # Pula słów: priorytetyzujemy NIE_ZNAM i TROCHE. Losujemy z całej dostępnej puli (60+ słów),
-    # aby uniknąć powtarzania ciągle tej samej małej grupy słów!
     import random
-    with db.get_conn() as conn:
-        rows = conn.execute(
-            """SELECT * FROM words
-               WHERE user_id = ? AND translation != ''
-                 AND status IN ('NIE_ZNAM', 'TROCHE')
-               ORDER BY RANDOM()
-               LIMIT 60""",
-            (user["id"],)
-        ).fetchall()
-        pool = [dict(r) for r in rows]
-
-    if len(pool) < 15:
-        needed = 30 - len(pool)
+    pool = []
+    if user:
         with db.get_conn() as conn:
-            extra = conn.execute(
+            rows = conn.execute(
                 """SELECT * FROM words
                    WHERE user_id = ? AND translation != ''
-                     AND status = 'ZNAM'
+                     AND status IN ('NIE_ZNAM', 'TROCHE')
                    ORDER BY RANDOM()
-                   LIMIT ?""",
-                (user["id"], needed)
+                   LIMIT 60""",
+                (user["id"],)
             ).fetchall()
-            pool.extend([dict(r) for r in extra])
+            pool = [dict(r) for r in rows]
+
+        if len(pool) < 15:
+            needed = 30 - len(pool)
+            with db.get_conn() as conn:
+                extra = conn.execute(
+                    """SELECT * FROM words
+                       WHERE user_id = ? AND translation != ''
+                         AND status = 'ZNAM'
+                       ORDER BY RANDOM()
+                       LIMIT ?""",
+                    (user["id"], needed)
+                ).fetchall()
+                pool.extend([dict(r) for r in extra])
+    if len(pool) < 15:
+        pool.extend(_fallback_coca_pool(30 - len(pool)))
 
     random.shuffle(pool)
     return jsonify(gemini.generate_daily_fact(cat_en, cat_pl, pool, seen_topics=seen))
 
 @app.route("/api/exercise/dialogue/init")
 def dialogue_init():
-    user, err, code = _require_user()
-    if err: return err, code
+    user = _optional_user()
     topic = request.args.get("topic", "Restaurant")
-    # Pula słów do ćwiczeń
-    with db.get_conn() as conn:
-        rows = conn.execute(
-            """SELECT * FROM words
-               WHERE user_id = ? AND translation != ''
-                 AND status IN ('NIE_ZNAM', 'TROCHE')
-               ORDER BY COALESCE(last_reviewed, '2000-01-01') ASC, RANDOM()
-               LIMIT 15""",
-            (user["id"],)
-        ).fetchall()
-        pool = [dict(r) for r in rows]
-    return jsonify(gemini.generate_dialogue_init(topic, pool))
+    pool = []
+    srs_cards = []
+    if user:
+        srs_cards = db.get_srs_due(user["id"], limit=3)
+        with db.get_conn() as conn:
+            rows = conn.execute(
+                """SELECT * FROM words
+                   WHERE user_id = ? AND translation != ''
+                     AND status IN ('NIE_ZNAM', 'TROCHE')
+                   ORDER BY COALESCE(last_reviewed, '2000-01-01') ASC, RANDOM()
+                   LIMIT 15""",
+                (user["id"],)
+            ).fetchall()
+            pool = [dict(r) for r in rows]
+    if not pool:
+        pool = _fallback_coca_pool(15)
+    # Wstrzyknij do 2 słówek SRS na początek puli, żeby rozmowa zaliczała powtórki SRS
+    srs_map = {c["word"].lower(): c for c in srs_cards}
+    merged_pool = []
+    for c in srs_cards[:2]:
+        merged_pool.append({**c, "from_srs": True})
+    for p in pool:
+        if (p.get("word") or "").lower() not in srs_map:
+            merged_pool.append(p)
+    res = gemini.generate_dialogue_init(topic, merged_pool)
+    if isinstance(res, dict) and "target_words" in res:
+        for tw in res["target_words"]:
+            key = (tw.get("word") or "").lower()
+            if key in srs_map:
+                tw["from_srs"] = True
+                tw["srs_id"] = srs_map[key].get("srs_id")
+        # Jeśli Gemini nie wybrał żadnego słowa z SRS, dopnij max 2 na listę celów
+        if srs_cards and not any(t.get("from_srs") for t in res["target_words"]):
+            for c in srs_cards[:2]:
+                res["target_words"].insert(0, {
+                    "word": c["word"],
+                    "translation": c["translation"],
+                    "from_srs": True,
+                    "srs_id": c.get("srs_id")
+                })
+            res["target_words"] = res["target_words"][:5]
+    return jsonify(res)
 
 @app.route("/api/exercise/dialogue/reply", methods=["POST"])
 def dialogue_reply():
-    user, err, code = _require_user()
-    if err: return err, code
-    data = request.json
+    data = request.json or {}
     chat_history = data.get("chat_history", [])
     user_input = data.get("user_input", "")
     expected_phrases = data.get("expected_phrases", [])
@@ -583,9 +624,32 @@ def dialogue_reply():
 
 @app.route("/api/exercise/debate/init")
 def debate_init():
+    user = _optional_user()
     topic = request.args.get("topic", "Is Remote Work Better Than Office Work?")
     stance = request.args.get("stance", "FOR")
-    return jsonify(gemini.generate_debate_init(topic, stance))
+    res = gemini.generate_debate_init(topic, stance)
+    if user and isinstance(res, dict):
+        srs_cards = db.get_srs_due(user["id"], limit=2)
+        if srs_cards:
+            vocab = res.get("key_vocab") or []
+            existing = {(v.get("word") or "").lower() for v in vocab}
+            for c in srs_cards:
+                wl = (c.get("word") or "").lower()
+                if wl and wl not in existing:
+                    vocab.insert(0, {
+                        "word": c["word"],
+                        "translation": c["translation"],
+                        "from_srs": True,
+                        "srs_id": c.get("srs_id")
+                    })
+                    existing.add(wl)
+                elif wl in existing:
+                    for v in vocab:
+                        if (v.get("word") or "").lower() == wl:
+                            v["from_srs"] = True
+                            v["srs_id"] = c.get("srs_id")
+            res["key_vocab"] = vocab[:5]
+    return jsonify(res)
 
 @app.route("/api/exercise/debate/reply", methods=["POST"])
 def debate_reply():
@@ -623,18 +687,23 @@ def save_session():
         ex_type, words_cnt, correct, duration, xp_earned, user["id"], skip_xp=skip_xp
     )
     new_streak = db.get_streak(user["id"])
-    quests_done = db.update_quest_progress(user["id"], "session", 1)
-    if ex_type == "speed_round":
-        q_amt = max(1, correct)
-        quests_done += db.update_quest_progress(user["id"], ex_type, q_amt)
-    else:
-        quests_done += db.update_quest_progress(user["id"], ex_type, 1)
-    if ex_type == "flashcards" and words_cnt > 0:
-        quests_done += db.update_quest_progress(user["id"], "flashcards", words_cnt)
+    is_completed = bool(data.get("completed", True))
+    quests_done = []
+    if is_completed:
+        quests_done = db.update_quest_progress(user["id"], "session", 1)
+        if ex_type == "speed_round":
+            q_amt = max(1, correct)
+            quests_done += db.update_quest_progress(user["id"], ex_type, q_amt)
+        else:
+            quests_done += db.update_quest_progress(user["id"], ex_type, 1)
+        if ex_type == "flashcards" and words_cnt > 0:
+            quests_done += db.update_quest_progress(user["id"], "flashcards", words_cnt)
+        if ex_type == "smart_mix" and int(data.get("srs_done") or 0) > 0:
+            quests_done += db.update_quest_progress(user["id"], "srs", int(data.get("srs_done") or 0))
     badges_earned = db.check_and_award_badges(user["id"],
         session_correct=correct, session_words=words_cnt, session_type=ex_type)
     # Aktualizuj wyzwania tygodniowe
-    w_done1 = db.update_weekly_challenge_progress(user["id"], "session_weekly", 1)
+    w_done1 = db.update_weekly_challenge_progress(user["id"], "session_weekly", 1) if is_completed else []
     w_done2 = []
     if actual_xp > 0:
         w_done2 = db.update_weekly_challenge_progress(user["id"], "xp_weekly", actual_xp)
@@ -731,8 +800,6 @@ def srs_count():
 
 @app.route("/api/gemini/voice_coach", methods=["POST"])
 def gemini_voice_coach():
-    user, err, code = _require_user()
-    if err: return err, code
     data = request.json or {}
     target_sentence = data.get("target_sentence", "")
     spoken_text = data.get("spoken_text", "")
@@ -741,6 +808,92 @@ def gemini_voice_coach():
     import gemini_tasks
     result = gemini_tasks.evaluate_pronunciation(target_sentence, spoken_text, target_word)
     return jsonify(result)
+
+
+# ─── Adi Shop & Daily Chest ───────────────────────────────────────────────────
+@app.route("/api/shop/state")
+def shop_state():
+    user = _optional_user()
+    if not user:
+        return jsonify({"xp": 0, "streak_freezes": 0, "combo_shields": 0, "pro_unlocked": False, "chest_claimed_today": False})
+    return jsonify(db.get_shop_state(user["id"]))
+
+@app.route("/api/shop/buy", methods=["POST"])
+def shop_buy():
+    user, err, code = _require_user()
+    if err: return err, code
+    item = (request.json or {}).get("item", "")
+    res, status = db.buy_shop_item(user["id"], item)
+    return jsonify(res), status
+
+@app.route("/api/shop/use-shield", methods=["POST"])
+def shop_use_shield():
+    user, err, code = _require_user()
+    if err: return err, code
+    return jsonify(db.use_combo_shield(user["id"]))
+
+@app.route("/api/shop/claim-chest", methods=["POST"])
+def shop_claim_chest():
+    user, err, code = _require_user()
+    if err: return err, code
+    res, status = db.claim_daily_chest(user["id"])
+    return jsonify(res), status
+
+
+# ─── Neural TTS (edge-tts) ────────────────────────────────────────────────────
+_TTS_CACHE = {}
+_ALLOWED_TTS_VOICES = {
+    "en-US-AriaNeural", "en-US-GuyNeural", "en-US-JennyNeural",
+    "en-GB-SoniaNeural", "en-GB-RyanNeural",
+    "pl-PL-ZofiaNeural", "pl-PL-MarekNeural",
+}
+
+@app.route("/api/tts")
+def neural_tts():
+    import asyncio, edge_tts
+    from flask import Response
+    text = (request.args.get("text") or "").strip()
+    if not text:
+        return jsonify({"error": "Brak tekstu"}), 400
+    text = text[:2500]
+    lang = request.args.get("lang", "en").lower()
+    default_voice = "pl-PL-ZofiaNeural" if lang.startswith("pl") else "en-US-AriaNeural"
+    voice = request.args.get("voice") or default_voice
+    if voice not in _ALLOWED_TTS_VOICES:
+        voice = default_voice
+    try:
+        rate_float = float(request.args.get("rate", "0.95"))
+    except ValueError:
+        rate_float = 0.95
+    pct = max(-40, min(40, round((rate_float - 1.0) * 100)))
+    rate_str = f"{pct:+d}%"
+
+    cache_key = (voice, rate_str, text)
+    if cache_key in _TTS_CACHE:
+        resp = Response(_TTS_CACHE[cache_key], mimetype="audio/mpeg")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    async def _synth():
+        comm = edge_tts.Communicate(text, voice, rate=rate_str)
+        buf = bytearray()
+        async for chunk in comm.stream():
+            if chunk.get("type") == "audio":
+                buf.extend(chunk["data"])
+        return bytes(buf)
+
+    try:
+        audio_bytes = asyncio.run(_synth())
+        if not audio_bytes:
+            return jsonify({"error": "TTS empty"}), 502
+        if len(_TTS_CACHE) > 300:
+            _TTS_CACHE.pop(next(iter(_TTS_CACHE)))
+        _TTS_CACHE[cache_key] = audio_bytes
+        resp = Response(audio_bytes, mimetype="audio/mpeg")
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+    except Exception as e:
+        return jsonify({"error": str(e)}), 502
 
 
 if __name__ == "__main__":

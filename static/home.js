@@ -18,6 +18,13 @@ var COCA_LEVELS = window.COCA_LEVELS || [
   { words:3300, stage:'👑', rank:'Erudyta',           pct:'~99%',  power:'Pełna swoboda akademicka. Podcasty naukowe, debaty i niuanse polityczne.' },
 ];
 
+function getLocalIso(d = new Date()) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 var Home = window.Home || {
   _tutStep: 0,
   _levelsOpen: false,
@@ -35,14 +42,6 @@ var Home = window.Home || {
     const daysArr = [];
     const dayNames = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
     const today = new Date();
-    
-    const getLocalIso = (d) => {
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    };
-
     const todayIso = getLocalIso(today);
     const historyDays = new Set((historyData || []).filter(h => (h.xp || 0) > 0).map(h => h.day));
     const isTodayDone = historyDays.has(todayIso);
@@ -241,9 +240,12 @@ var Home = window.Home || {
           histEl.innerHTML = '<p style="text-align:center;color:var(--text3);font-size:13px">Brak danych — zrób pierwsze ćwiczenie dzisiaj!</p>';
         } else {
           const sorted = [...history].reverse();
-          const todayIso = new Date().toISOString().slice(0, 10);
+          const todayIso = getLocalIso(new Date());
           const todayEntry = history.find(h => h.day === todayIso);
-          if (todayXpEl) todayXpEl.textContent = `Dzisiaj: +${todayEntry ? todayEntry.xp || 0 : 0} XP`;
+          const todayXpVal = todayEntry ? (todayEntry.xp || 0) : 0;
+          this._todayXp = todayXpVal;
+          if (todayXpEl) todayXpEl.textContent = `Dzisiaj: +${todayXpVal} XP`;
+          this._updateDailyGoalBar(todayXpVal, typeof AdiShop !== 'undefined' ? AdiShop.state : null);
           
           const maxXp = Math.max(...sorted.map(h => h.xp || 1), 1);
           histEl.innerHTML = sorted.map(h => {
@@ -378,13 +380,28 @@ var Home = window.Home || {
       if (el('adiSatEmoji')) el('adiSatEmoji').textContent = satData.e;
       if (el('adiSatTitle')) el('adiSatTitle').textContent = satData.t;
       if (el('adiSatSub'))   el('adiSatSub').textContent   = satData.s;
+
+      if (typeof AdiShop !== 'undefined') {
+        AdiShop.refreshState().then(sh => {
+          const fc = el('homeShopFreezeCount');
+          const sc = el('homeShopShieldCount');
+          if (fc) fc.textContent = sh.streak_freezes || 0;
+          if (sc) sc.textContent = sh.combo_shields || 0;
+          this._updateDailyGoalBar(this._todayXp || 0, sh);
+        });
+      }
     }
 
-    // Tutorial for new users
+    // Tutorial for new users (skip if COCA onboarding modal is already open)
     try {
       const statsData = stats || await API.get('/api/stats');
-      if (!localStorage.getItem('tutorial_v1_done') && (statsData.total_classified || 0) < 5) {
-        setTimeout(() => this.showTutorial(), 800);
+      const cocaOnb = document.getElementById('cocaOnboarding');
+      const cocaVisible = cocaOnb && !cocaOnb.classList.contains('hidden');
+      if (!localStorage.getItem('tutorial_v1_done') && (statsData.total_classified || 0) < 5 && !cocaVisible) {
+        setTimeout(() => {
+          const stillHidden = !document.getElementById('cocaOnboarding') || document.getElementById('cocaOnboarding').classList.contains('hidden');
+          if (stillHidden) this.showTutorial();
+        }, 800);
       }
     } catch(e) {}
   },
@@ -461,6 +478,24 @@ var Home = window.Home || {
     }
   },
 
+  _updateDailyGoalBar(todayXp, shopState) {
+    const goal = typeof AdiShop !== 'undefined' ? AdiShop.getDailyGoal() : 100;
+    const pct = Math.min(100, Math.round((todayXp / goal) * 100));
+    const txt = document.getElementById('homeDailyGoalText');
+    const fill = document.getElementById('homeDailyGoalFill');
+    const chestBtn = document.getElementById('homeDailyChestBtn');
+    if (txt) txt.textContent = `${todayXp} / ${goal} XP (${pct}%)`;
+    if (fill) fill.style.width = pct + '%';
+    if (chestBtn) {
+      const claimed = shopState && shopState.chest_claimed_today;
+      if (todayXp >= goal && !claimed) {
+        chestBtn.classList.remove('hidden');
+      } else {
+        chestBtn.classList.add('hidden');
+      }
+    }
+  },
+
   handleQuestClick(questType) {
     if (!questType) return;
     switch (questType) {
@@ -482,6 +517,10 @@ var Home = window.Home || {
       case 'hands_free':
       case 'rpg_adventure':
       case 'dialogue':
+      case 'voice_coach':
+      case 'sentence_translation':
+      case 'debate_it':
+      case 'smart_mix':
         Exercise.start(questType);
         break;
       default:
