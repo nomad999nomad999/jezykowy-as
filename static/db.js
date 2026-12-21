@@ -773,57 +773,31 @@ const DB = {
 
       // ── 1. Sklasyfikuj nowe słowa (losowy wariant) ──────────────────────────────
       const classifyVariants = [
-        { type: "classify", desc: "Sklasyfikuj 15 nowych słów",  target: 15,  xp: 40,  icon: "🔍" },
-        { type: "classify", desc: "Sklasyfikuj 30 nowych słów",  target: 30,  xp: 75,  icon: "🔍" },
+        { type: "classify", desc: "Sklasyfikuj 15 nowych słów",  target: 15,  xp: 20,  icon: "🔍" },
+        { type: "classify", desc: "Sklasyfikuj 30 nowych słów",  target: 30,  xp: 35,  icon: "🔍" },
       ];
       const classifyQuest = classifyVariants[seed % classifyVariants.length];
 
       // ── 2. Misja sesji (zawsze obecna) ─────────────────────────────────────────
-      const sessionQuest = { type: "session", desc: "Ukończ 2 dowolne ćwiczenia", target: 2, xp: 70, icon: "🏋️" };
+      const sessionQuest = { type: "session", desc: "Ukończ 2 dowolne ćwiczenia", target: 2, xp: 30, icon: "🏋️" };
 
-      // ── 3. Super-Quiz — zawsze jeden z 3 rotacyjnych slotów (gwarantowany) ──────
-      const superQuizVariants = [
-        { type: "super_quiz", desc: "Ukończ Super-Quiz",                  target: 1, xp: 80,  icon: "🏆" },
-        { type: "super_quiz", desc: "Ukończ 2 rundy Super-Quizu",         target: 2, xp: 140, icon: "🏆" },
-      ];
-      const superQuizQuest = superQuizVariants[seed % superQuizVariants.length];
-
-      // ── 4. Pula rotacyjna (2 misje z poniższej listy) ───────────────────────────
+      // ── 3. Pula rotacyjna (2 misje z poniższej listy -> łącznie 4 przejrzyste misje) ──
       const rotationPool = [
-        // Ciekawostka Dnia
-        { type: "daily_fact",          desc: "Ukończ Ciekawostkę Dnia",                         target: 1, xp: 70,  icon: "🧪" },
-        { type: "daily_fact",          desc: "Ukończ 2 Ciekawostki Dnia",                        target: 2, xp: 120, icon: "🧪" },
-        // Tłumaczenie zdań
-        { type: "sentence_translation", desc: "Przetłumacz 3 zdania",                            target: 3, xp: 90,  icon: "🗣️" },
-        { type: "sentence_translation", desc: "Przetłumacz 5 zdań",                              target: 5, xp: 130, icon: "🗣️" },
-        // Speed Round
-        { type: "speed_round",         desc: "Ukończ Speed Round",                               target: 1, xp: 65,  icon: "⚡" },
-        { type: "speed_round",         desc: "Zdobądź 10 pkt w Speed Round",                     target: 10, xp: 100, icon: "⚡" },
-        // Dopasuj pary
-        { type: "match_pairs",         desc: "Ukończ Dopasuj Pary",                              target: 1, xp: 55,  icon: "🔗" },
-        // SRS
-        { type: "srs",                 desc: "Ukończ powtórkę SRS",                              target: 1, xp: 65,  icon: "🧠" },
-        { type: "srs",                 desc: "Ukończ 3 powtórki SRS",                            target: 3, xp: 110, icon: "🧠" },
-        // Test pisowni
-        { type: "fill_blank",          desc: "Ukończ Test Pisowni",                              target: 1, xp: 65,  icon: "✍️" },
-        // Promowanie słów
-        { type: "promote_words",       desc: "Przenieś 3 słowa do listy \"Poznałem\"",           target: 3, xp: 100, icon: "🎓" },
-        { type: "promote_words",       desc: "Przenieś 5 słów do listy \"Poznałem\"",            target: 5, xp: 150, icon: "🎓" },
-        // Szybkie wyzwanie
-        { type: "quick_challenge",     desc: "Ukończ Szybkie Wyzwanie",                          target: 1, xp: 60,  icon: "⏱️" },
-        // Budowanie zdań
-        { type: "sentence_builder",    desc: "Ukończ Budowanie Zdań",                            target: 1, xp: 60,  icon: "🔤" },
-        // Audionaukę
-        { type: "hands_free",          desc: "Ukończ Audionaukę",                                target: 1, xp: 50,  icon: "🎧" },
-        // Combo Trio — ukończ 3 różne ćwiczenia w jednej sesji
-        { type: "combo_trio",          desc: "Ukończ Speed Round, Match Pairs i Super-Quiz",     target: 3, xp: 120, icon: "🎯" },
-        // Trening Dnia (Smart Mix)
-        { type: "smart_mix",           desc: "Ukończ Trening Dnia (Smart Mix)",                  target: 1, xp: 85,  icon: "⚡" },
-        // Wymowa / Trener wymowy
-        { type: "voice_coach",         desc: "Ukończ Trening Wymowy",                            target: 1, xp: 75,  icon: "🎙️" },
-        // Seria XP — zdobądź XP w ciągu dnia
-        { type: "daily_xp",            desc: "Zdobądź 100 XP dzisiaj",                           target: 100, xp: 80, icon: "⭐" },
-        { type: "daily_xp",            desc: "Zdobądź 200 XP dzisiaj",                           target: 200, xp: 150, icon: "🌟" },
+        { type: "super_quiz",          desc: "Ukończ Super-Quiz",                      target: 1,  xp: 30, icon: "🏆" },
+        { type: "daily_fact",          desc: "Ukończ Ciekawostkę Dnia",                target: 1,  xp: 25, icon: "🧪" },
+        { type: "sentence_translation",desc: "Przetłumacz 3 zdania",                   target: 3,  xp: 35, icon: "🗣️" },
+        { type: "speed_round",         desc: "Ukończ Speed Round",                     target: 1,  xp: 25, icon: "⚡" },
+        { type: "speed_round",         desc: "Zdobądź 10 pkt w Speed Round",           target: 10, xp: 35, icon: "⚡" },
+        { type: "match_pairs",         desc: "Ukończ Dopasuj Pary",                    target: 1,  xp: 20, icon: "🔗" },
+        { type: "srs",                 desc: "Ukończ powtórkę SRS",                    target: 1,  xp: 25, icon: "🧠" },
+        { type: "fill_blank",          desc: "Ukończ Test Pisowni",                    target: 1,  xp: 25, icon: "✍️" },
+        { type: "promote_words",       desc: "Przenieś 3 słowa do listy \"Poznałem\"", target: 3,  xp: 45, icon: "🎓" },
+        { type: "quick_challenge",     desc: "Ukończ Szybkie Wyzwanie",                target: 1,  xp: 25, icon: "⏱️" },
+        { type: "sentence_builder",    desc: "Ukończ Budowanie Zdań",                  target: 1,  xp: 25, icon: "🔤" },
+        { type: "hands_free",          desc: "Ukończ Audionaukę",                      target: 1,  xp: 20, icon: "🎧" },
+        { type: "smart_mix",           desc: "Ukończ Trening Dnia (Smart Mix)",        target: 1,  xp: 35, icon: "⚡" },
+        { type: "voice_coach",         desc: "Ukończ Trening Wymowy",                  target: 1,  xp: 30, icon: "🎙️" },
+        { type: "daily_xp",            desc: "Zdobądź 80 XP dzisiaj",                  target: 80, xp: 35, icon: "⭐" },
       ];
 
       // Przetasuj pulę rotacyjną używając seeda (LCG)
@@ -835,11 +809,11 @@ const DB = {
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
       }
 
-      // Sloty: [classify, session, super_quiz, rotacja1, rotacja2, rotacja3, rotacja4]
-      const chosen = [classifyQuest, sessionQuest, superQuizQuest];
-      const usedTypes = new Set(["classify", "session", "super_quiz"]);
+      // Sloty: [classify, session, rotacja1, rotacja2] = 4 misje dziennie
+      const chosen = [classifyQuest, sessionQuest];
+      const usedTypes = new Set(["classify", "session"]);
       for (const q of shuffled) {
-        if (chosen.length >= 7) break;
+        if (chosen.length >= 4) break;
         if (!usedTypes.has(q.type)) {
           usedTypes.add(q.type);
           chosen.push(q);
@@ -886,9 +860,9 @@ const DB = {
     }
     if (existing.length === 0) {
       const defaultWeekly = [
-        { quest_type: "classify_weekly", description: "Sklasyfikuj 60 nowych słów w tym tygodniu", target: 60, icon: "🔍", xp_reward: 250 },
-        { quest_type: "session_weekly",  description: "Ukończ 10 dowolnych ćwiczeń w tym tygodniu", target: 10, icon: "🏋️", xp_reward: 300 },
-        { quest_type: "xp_weekly",       description: "Zdobądź 600 XP w tym tygodniu",             target: 600, icon: "⭐", xp_reward: 450 }
+        { quest_type: "classify_weekly", description: "Sklasyfikuj 60 nowych słów w tym tygodniu", target: 60, icon: "🔍", xp_reward: 100 },
+        { quest_type: "session_weekly",  description: "Ukończ 10 dowolnych ćwiczeń w tym tygodniu", target: 10, icon: "🏋️", xp_reward: 120 },
+        { quest_type: "xp_weekly",       description: "Zdobądź 400 XP w tym tygodniu",             target: 400, icon: "⭐", xp_reward: 180 }
       ];
       for (const q of defaultWeekly) {
         await this.db.weekly_challenges.add({
@@ -1261,8 +1235,8 @@ const DB = {
   },
 
   _PROMO_THRESHOLDS: {
-    NIE_ZNAM: { to: "TROCHE", threshold: 4, xp: 15 },
-    TROCHE: { to: "ZNAM", threshold: 6, xp: 30 }
+    NIE_ZNAM: { to: "TROCHE", threshold: 4, xp: 10 },
+    TROCHE: { to: "ZNAM", threshold: 6, xp: 20 }
   },
 
   async _buildPromotionCandidate(w) {
@@ -1633,9 +1607,9 @@ const DB = {
           await this.db.words.update(wordId, updates);
 
           let xpAward = 0;
-          if (oldStatus === "NIE_ZNAM" && newStatus === "TROCHE") xpAward = 15;
-          else if (oldStatus === "TROCHE" && newStatus === "ZNAM") xpAward = 30;
-          else if (oldStatus === "NIE_ZNAM" && newStatus === "ZNAM") xpAward = 25;
+          if (oldStatus === "NIE_ZNAM" && newStatus === "TROCHE") xpAward = 10;
+          else if (oldStatus === "TROCHE" && newStatus === "ZNAM") xpAward = 20;
+          else if (oldStatus === "NIE_ZNAM" && newStatus === "ZNAM") xpAward = 15;
 
           let resXp = { xp: 0, level: "Beginner" };
           if (xpAward > 0) {
@@ -1644,7 +1618,7 @@ const DB = {
 
           const totalLearned = await this.db.words.where({ user_id: userId, status: "ZNAM" }).count();
           const milestones = [10, 25, 50, 100, 200, 500, 1000];
-          const bonuses = { 10: 500, 25: 1500, 50: 3000, 100: 7500, 200: 15000, 500: 50000, 1000: 100000 };
+          const bonuses = { 10: 50, 25: 100, 50: 150, 100: 250, 200: 400, 500: 750, 1000: 1500 };
           let ms = null;
           if (milestones.includes(totalLearned) && newStatus === "ZNAM") {
             const bonus = bonuses[totalLearned];
@@ -1744,14 +1718,14 @@ const DB = {
         }
 
         const qDone = await this.updateQuestProgress(userId, "classify", 1);
-        const resXp = await this.addUserXp(userId, 2);
+        const resXp = await this.addUserXp(userId, 1);
         const bEarned = await this.checkAndAwardBadges(userId);
         const uFinal = await this.db.users.get(userId);
         const finalXp = uFinal ? uFinal.xp : resXp.xp;
 
         // Aktualizuj wyzwania tygodniowe
         const wDone1 = await this.updateWeeklyChallengeProgress(userId, 'classify_weekly', 1);
-        const wDone2 = await this.updateWeeklyChallengeProgress(userId, 'xp_weekly', 2);
+        const wDone2 = await this.updateWeeklyChallengeProgress(userId, 'xp_weekly', 1);
         const weeklyDone = [...wDone1, ...wDone2];
 
         const countClassified = await this.db.words.where({ user_id: userId }).count();
@@ -1762,7 +1736,7 @@ const DB = {
 
         return {
           ok: true,
-          xp: 3,
+          xp: 1,
           total_xp: finalXp,
           milestone,
           quests_done: qDone.map(q => ({ icon: q.icon, desc: q.desc, xp: q.xp })),
@@ -1898,19 +1872,14 @@ const DB = {
       if (method === "POST" && path === "/api/session") {
         const { type, words, correct, duration } = data;
         let rate = 3;
-        if (type === "multiple_choice") rate = 4;
-        else if (type === "fill_blank") rate = 6;
-        else if (type === "match_pairs") rate = 4;
-        else if (type === "speed_round") rate = 5;
-        else if (type === "audio_quiz") rate = 5;
-        else if (type === "hands_free") rate = 2;
-        else if (type === "quick_challenge") rate = 5;
-        else if (type === "smart_mix") rate = 6;
-        else if (type === "reader") rate = 15;
-        else if (type === "srs") rate = 4; // SRS: per-card XP ~3-5, average 4
+        if (type === "flashcards" || type === "hands_free") rate = 2;
+        else if (type === "fill_blank" || type === "smart_mix") rate = 4;
+        else if (type === "context") rate = 5;
+        else if (type === "reader") rate = 10;
+        else if (type === "srs") rate = 2;
 
         // If frontend passes xp_earned directly (e.g. SRS accumulated), use it
-        const comboBonus = Math.min(50, Math.max(0, parseInt(data.combo_bonus) || 0));
+        const comboBonus = Math.min(15, Math.max(0, parseInt(data.combo_bonus) || 0));
         let xpEarned = (data.xp_earned !== undefined && data.xp_earned !== null)
           ? Number(data.xp_earned) + comboBonus
           : correct * rate + comboBonus;
@@ -1925,8 +1894,10 @@ const DB = {
           xp_earned: xpEarned
         });
 
+        // SRS dodaje XP per karta bezpośrednio w /api/srs/result — nie dubluj przy zamknięciu sesji
+        const skipXp = (type === "srs");
         let resXp = { xp: 0, level: "Beginner" };
-        if (xpEarned > 0) {
+        if (!skipXp && xpEarned > 0) {
           resXp = await this.addUserXp(userId, xpEarned);
         } else {
           const u = await this.db.users.get(userId);
@@ -2167,7 +2138,7 @@ const DB = {
         });
 
         if (quality >= 3) {
-          const xpGained = quality >= 5 ? 5 : quality >= 4 ? 4 : 3;
+          const xpGained = quality >= 4 ? 3 : 2;
           await this.addUserXp(userId, xpGained);
         }
 
@@ -2993,11 +2964,11 @@ const DB = {
           inv.streak_freezes = (inv.streak_freezes || 0) + 1;
           reward = { kind: "streak_freeze", amount: 1, label: "🧊 +1 Zamrożenie Serii!" };
         } else if (roll < 0.65) {
-          await this.addUserXp(userId, 100);
-          reward = { kind: "xp", amount: 100, label: "💎 +100 XP ze Skrzynki Dnia!" };
-        } else {
           await this.addUserXp(userId, 50);
-          reward = { kind: "xp", amount: 50, label: "🎁 +50 XP ze Skrzynki Dnia!" };
+          reward = { kind: "xp", amount: 50, label: "💎 +50 XP ze Skrzynki Dnia!" };
+        } else {
+          await this.addUserXp(userId, 25);
+          reward = { kind: "xp", amount: 25, label: "🎁 +25 XP ze Skrzynki Dnia!" };
         }
         inv.last_chest_date = today;
         this._saveLocalInventory(userId, inv);

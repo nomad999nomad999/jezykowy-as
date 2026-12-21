@@ -126,7 +126,7 @@ Object.assign(Exercise, {
     }
     if (quality >= 3) {
       this.score++;
-      const cardXp = quality >= 5 ? 5 : quality >= 4 ? 4 : 3;
+      const cardXp = quality >= 4 ? 3 : 2;
       this.xpEarned = (this.xpEarned || 0) + cardXp; // accumulate for session record
       showXP('+' + cardXp + ' XP');
     }

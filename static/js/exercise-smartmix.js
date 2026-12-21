@@ -149,12 +149,12 @@ Object.assign(Exercise, {
   },
 
   _smShowResult() {
-    // Award Smart Mix completion bonus (+25 XP) via comboBonusXp so /api/session adds it once
-    this.comboBonusXp = (this.comboBonusXp || 0) + 25;
+    // Award Smart Mix completion bonus (+15 XP) via comboBonusXp so /api/session adds it once
+    this.comboBonusXp = (this.comboBonusXp || 0) + 15;
     if (typeof GameFX !== 'undefined') {
       GameFX.playFanfare();
       GameFX.confetti(48);
     }
-    this.showResult(' • Bonus Treningu Dnia +25 XP ⚡');
+    this.showResult(' • Bonus Treningu Dnia +15 XP ⚡');
   }
 });

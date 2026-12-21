@@ -126,7 +126,7 @@ Object.assign(Exercise, {
           <button class="btn btn-outline" style="flex:1" onclick="Speech.speak(Exercise._readerCurrentText, true, 0.9)">🔊 Czytaj tekst</button>
           <button class="btn btn-outline" style="flex:1" onclick="Speech.stop();Exercise._readerRenderInput(Exercise._readerCurrentText)">✏️ Zmień tekst</button>
         </div>
-        <button class="btn btn-primary" style="width:100%;padding:12px" onclick="Exercise._readerFinish()">✅ Zakończ czytanie (+15 XP)</button>
+        <button class="btn btn-primary" style="width:100%;padding:12px" onclick="Exercise._readerFinish()">✅ Zakończ czytanie (+10 XP)</button>
       </div>`;
   },
 

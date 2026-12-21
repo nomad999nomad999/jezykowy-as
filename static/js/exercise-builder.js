@@ -180,7 +180,7 @@ Object.assign(Exercise, {
 
     if (isCorrect) {
       this.score++;
-      const cardXp = 5;
+      const cardXp = 3;
       this.xpEarned = (this.xpEarned || 0) + cardXp;
       showXP(`+${cardXp} XP`);
       this.setScore();

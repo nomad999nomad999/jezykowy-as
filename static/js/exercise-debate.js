@@ -343,13 +343,13 @@ Object.assign(Exercise, {
       for (const v of (this._debateKeyVocab || [])) {
         if (v.from_srs && v.srs_id && !v._srsCredited && lowerText.includes((v.word || '').toLowerCase())) {
           v._srsCredited = true;
-          turnXp += 15;
+          turnXp += 8;
           srsCredited.push(v.word);
           API.post('/api/srs/result', { srs_id: v.srs_id, quality: 4 }).catch(() => {});
         }
       }
       if (srsCredited.length && typeof GameFX !== 'undefined') GameFX.playPin();
-      const srsNote = srsCredited.length ? ` <br><strong style="color:#c084fc">🧠 Zaliczono powtórkę SRS: ${srsCredited.join(', ')} (+${srsCredited.length * 15} XP)!</strong>` : '';
+      const srsNote = srsCredited.length ? ` <br><strong style="color:#c084fc">🧠 Zaliczono powtórkę SRS: ${srsCredited.join(', ')} (+${srsCredited.length * 8} XP)!</strong>` : '';
 
       this._debateHistory[this._debateHistory.length - 1].feedback = {
         score: score,

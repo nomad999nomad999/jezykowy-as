@@ -2689,5 +2689,42 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   font-size: 12.5px;
 }
 
+/* ── Zakładka Ćwiczenia: Ulubione + Więcej trybów ── */
+#favExercisesGrid .ex-card:not([data-ex="smart_mix"]) {
+  grid-column: auto !important;
+}
+.ex-fav-star {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text3);
+  opacity: 0.7;
+  padding: 2px 4px;
+  border-radius: 6px;
+  transition: transform 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  z-index: 2;
+}
+.ex-fav-star:hover {
+  transform: scale(1.18);
+  opacity: 1;
+}
+.ex-fav-star.active {
+  color: var(--amber);
+  opacity: 1;
+}
+.ex-more-toggle {
+  width: 100%;
+  margin: 16px 0 6px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-style: dashed;
+}
+
 
 

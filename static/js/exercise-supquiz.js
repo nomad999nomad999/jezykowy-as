@@ -406,7 +406,7 @@ Object.assign(Exercise, {
     if (this.qcTimer) { clearInterval(this.qcTimer); this.qcTimer = null; }
     if (this.qcAnswerTimeout) { clearTimeout(this.qcAnswerTimeout); this.qcAnswerTimeout = null; }
     
-    const xpGained = this.score * 5;
+    const xpGained = this.score * 3;
     document.getElementById('modalBody').innerHTML = `
       <div class="result-screen">
         <div class="result-icon" style="font-size:72px;animation: bounce 1s infinite alternate">⏱️</div>

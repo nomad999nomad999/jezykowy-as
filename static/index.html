@@ -28,7 +28,7 @@
 <div id="splash" class="splash">
   <div class="splash-logo">🃏</div>
   <h1 class="splash-title">Językowy AS</h1>
-  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.21 build-v38</span></p>
+  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.21 build-v39</span></p>
   <p class="splash-sub" style="margin-top:4px">Inteligentna nauka angielskiego</p>
   <div class="spinner" style="margin-top:16px"></div>
 </div>
@@ -48,7 +48,7 @@
       <button class="btn btn-outline" style="margin-top:6px" onclick="document.getElementById('newAccountForm').classList.add('hidden')">Anuluj</button>
     </div>
     <button id="pickerInstallBtn" class="btn btn-outline hidden" style="margin-top:14px;width:100%" onclick="window.installPWA && window.installPWA()">📲 Zainstaluj na telefonie</button>
-    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.21 build-v38 (PWA)</strong></div>
+    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.21 build-v39 (PWA)</strong></div>
   </div>
 </div>
 
@@ -176,7 +176,7 @@
       <div class="main-action-card" id="mainActionCard" onclick="Home.startNextAction()">
         <div class="mac-content">
           <div class="mac-title" id="macTitle">⚡ Trening Dnia (Smart Mix)</div>
-          <div class="mac-subtitle" id="macSubtitle">Powtórki SRS + Szybki Quiz w 90 sekund • Bonus +25 XP</div>
+          <div class="mac-subtitle" id="macSubtitle">Powtórki SRS + Szybki Quiz w 90 sekund • Bonus +15 XP</div>
           <div class="mac-progress-info" id="macProgressInfo">Sklasyfikowano: 0% bazy</div>
         </div>
         <div class="mac-play-btn">▶</div>
@@ -334,92 +334,106 @@
     <!-- exercises -->
     <section id="page-exercises" class="page">
       <h2 class="ex-heading">Wybierz ćwiczenie</h2>
-      <div class="ex-group-label">⚡ Szybki trening i słówka</div>
-      <div class="ex-grid">
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(236, 72, 153, 0.16)); border-color: rgba(129, 140, 248, 0.45);" onclick="Exercise.start('smart_mix')">
-          <span class="ex-icon">⚡</span>
-          <span class="ex-name">Trening Dnia (Smart Mix)</span>
-          <span class="ex-desc">Powtórki SRS + Szybki Quiz w 90 sekund</span>
-          <span class="ex-xp">+25 XP bonus</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.12)); border-color: rgba(16, 185, 129, 0.3);" onclick="Exercise.start('super_quiz')">
-          <span class="ex-icon">🏆</span>
-          <span class="ex-name">Super-Quiz</span>
-          <span class="ex-desc">Połączone Fiszki + Wybór + Audio (ABCD)</span>
-          <span class="ex-xp">+5 XP/słowo</span>
-        </button>
-        <button class="ex-card ex-card-srs" onclick="Exercise.start('srs')" id="srsBtn"><span class="ex-icon">🧠</span><span class="ex-name">Powtórka SRS</span><span class="ex-desc" id="srsDesc">SM-2 algorytm</span><span class="ex-xp">+3-5 XP</span></button>
-        <button class="ex-card" onclick="Exercise.start('fill_blank')"><span class="ex-icon">✍️</span><span class="ex-name">Test pisowni</span><span class="ex-desc">Wpisz słowo</span><span class="ex-xp">+6 XP/słowo</span></button>
-        <button class="ex-card" onclick="Exercise.start('match_pairs')"><span class="ex-icon">🔗</span><span class="ex-name">Dopasuj pary</span><span class="ex-desc">PL ↔ EN</span><span class="ex-xp">+4 XP/słowo</span></button>
-        <button class="ex-card ex-card-handsfree" onclick="Exercise.start('hands_free')" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(236, 72, 153, 0.12)); border-color: rgba(139, 92, 246, 0.3);">
-          <span class="ex-icon">🎧</span>
-          <span class="ex-name">Audionauka</span>
-          <span class="ex-desc">Tryb Auta (PL → EN)</span>
-          <span class="ex-xp">+2 XP/słowo</span>
-        </button>
-      </div>
 
-      <div class="ex-group-label">🤖 Rozmowa, Czytanie &amp; AI</div>
-      <div class="ex-grid">
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(234, 88, 12, 0.18), rgba(168, 85, 247, 0.18)); border-color: rgba(234, 88, 12, 0.5);" onclick="Exercise.start('debate_it')">
-          <span class="ex-icon">⚖️</span>
-          <span class="ex-name">Debate It! (Symulator Debaty AI)</span>
-          <span class="ex-desc">Wybierz kontrowersyjny temat, broń swojego stanowiska na głos lub pisemnie i pokonaj argumenty AI!</span>
-          <span class="ex-xp">+12-25 XP/runda</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(124, 58, 237, 0.12)); border-color: rgba(124, 58, 237, 0.35);" onclick="Exercise.start('rpg_adventure')">
-          <span class="ex-icon">⚔️</span>
-          <span class="ex-name">Przygoda RPG z AI</span>
-          <span class="ex-desc">Przeżyj interaktywną historię RPG podejmując decyzje słownikowe!</span>
-          <span class="ex-xp">+10-50 XP/przygoda</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(245, 158, 11, 0.12)); border-color: rgba(236, 72, 153, 0.35);" onclick="Exercise.start('dialogue')">
-          <span class="ex-icon">💬</span>
-          <span class="ex-name">Symulator Dialogu (Głosowy)</span>
-          <span class="ex-desc">Rozmawiaj na głos z AI, trenuj wymowę i naturalność!</span>
-          <span class="ex-xp">+8 XP/wypowiedź</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(6,182,212,0.12)); border-color: rgba(16,185,129,0.35);" onclick="Exercise.start('daily_fact')">
-          <span class="ex-icon">🧪</span>
-          <span class="ex-name">Ciekawostka Dnia</span>
-          <span class="ex-desc">Czytaj, poznaj słówka w kontekście, odpowiedz na T/F</span>
-          <span class="ex-xp">+6-26 XP/sesja</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(99,102,241,0.14)); border-color: rgba(6,182,212,0.4);" onclick="Exercise.start('reader')">
-          <span class="ex-icon">📖</span>
-          <span class="ex-name">Czytaj własny tekst (LingQ)</span>
-          <span class="ex-desc">Wklej artykuł/piosenkę — zobacz % zrozumienia i dodaj słowa do SRS</span>
-          <span class="ex-xp">+15 XP/tekst</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(168,85,247,0.12)); border-color: rgba(99,102,241,0.35);" onclick="Exercise.start('sentence_builder')">
-          <span class="ex-icon">🔤</span>
-          <span class="ex-name">Budowanie zdań</span>
-          <span class="ex-desc">Ułóż zdanie z rozsypanych słów (AI)</span>
-          <span class="ex-xp">+5 XP/zdanie</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(168, 85, 247, 0.15)); border-color: rgba(245, 158, 11, 0.4);" onclick="Exercise.start('sentence_translation')">
-          <span class="ex-icon">🗣️💬</span>
-          <span class="ex-name">Tłumaczenie Zdań (Głosowo & Pisemnie)</span>
-          <span class="ex-desc">Przetłumacz wygenerowane zdanie z polskiego na angielski. Wybierz trudność oraz tryb głosu lub pisania!</span>
-          <span class="ex-xp">+10-15 XP/zdanie</span>
-        </button>
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15)); border-color: rgba(99,102,241,0.4);" onclick="Exercise.start('voice_coach')">
-          <span class="ex-icon">🎙️</span>
-          <span class="ex-name">Trener Wymowy AI (Voice Coach)</span>
-          <span class="ex-desc">Nagrywaj wymowę przez mikrofon i otrzymuj wskaźnik płynności oraz porady AI</span>
-          <span class="ex-xp">+10-20 XP/zdanie</span>
-        </button>
+      <div class="ex-group-label" style="display:flex;justify-content:space-between;align-items:center">
+        <span>⭐ Twoje ulubione (szybki start)</span>
+        <span style="font-size:11px;font-weight:500;color:var(--text3)">Kliknij ★ żeby przypiąć/odpiąć</span>
       </div>
+      <div class="ex-grid" id="favExercisesGrid"></div>
 
-      <div class="ex-group-label">⏱️ Wyzwania na czas</div>
-      <div class="ex-grid">
-        <button class="ex-card ex-card-new" style="grid-column: span 2; background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(245, 158, 11, 0.12)); border-color: rgba(239, 68, 68, 0.3);" onclick="Exercise.start('quick_challenge')">
-          <span class="ex-icon">⏱️</span>
-          <span class="ex-name">Szybkie Wyzwanie (Arcade)</span>
-          <span class="ex-desc">Przetrwaj jak najdłużej! Poprawna (+3s), Błąd (-5s)</span>
-          <span class="ex-xp">+5 XP/słowo</span>
-        </button>
-        <button class="ex-card" style="grid-column: span 2;" onclick="Exercise.start('speed_round')"><span class="ex-icon">⚡</span><span class="ex-name">Speed Round</span><span class="ex-desc">60 sekund!</span><span class="ex-xp">+5 XP/słowo</span></button>
+      <button type="button" class="btn btn-outline ex-more-toggle" id="exMoreToggleBtn" onclick="UI.toggleMoreExercises()">
+        <span>📂 Pozostałe tryby ćwiczeń (<span id="exMoreCount">0</span>)</span>
+        <span id="exMoreArrow">▼</span>
+      </button>
+
+      <div id="exAllContainer" class="hidden">
+        <div class="ex-group-label" data-ex-group="quick">⚡ Szybki trening i słówka</div>
+        <div class="ex-grid" data-ex-grid="quick">
+          <button class="ex-card ex-card-new" data-ex="smart_mix" style="grid-column: span 2; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(236, 72, 153, 0.16)); border-color: rgba(129, 140, 248, 0.45);" onclick="Exercise.start('smart_mix')">
+            <span class="ex-icon">⚡</span>
+            <span class="ex-name">Trening Dnia (Smart Mix)</span>
+            <span class="ex-desc">Powtórki SRS + Szybki Quiz w 90 sekund</span>
+            <span class="ex-xp">+15 XP bonus</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="super_quiz" style="grid-column: span 2; background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 182, 212, 0.12)); border-color: rgba(16, 185, 129, 0.3);" onclick="Exercise.start('super_quiz')">
+            <span class="ex-icon">🏆</span>
+            <span class="ex-name">Super-Quiz</span>
+            <span class="ex-desc">Połączone Fiszki + Wybór + Audio (ABCD)</span>
+            <span class="ex-xp">+3 XP/słowo</span>
+          </button>
+          <button class="ex-card ex-card-srs" data-ex="srs" onclick="Exercise.start('srs')" id="srsBtn"><span class="ex-icon">🧠</span><span class="ex-name">Powtórka SRS</span><span class="ex-desc" id="srsDesc">SM-2 algorytm</span><span class="ex-xp">+2-3 XP</span></button>
+          <button class="ex-card" data-ex="fill_blank" onclick="Exercise.start('fill_blank')"><span class="ex-icon">✍️</span><span class="ex-name">Test pisowni</span><span class="ex-desc">Wpisz słowo</span><span class="ex-xp">+4 XP/słowo</span></button>
+          <button class="ex-card" data-ex="match_pairs" onclick="Exercise.start('match_pairs')"><span class="ex-icon">🔗</span><span class="ex-name">Dopasuj pary</span><span class="ex-desc">PL ↔ EN</span><span class="ex-xp">+3 XP/słowo</span></button>
+          <button class="ex-card ex-card-handsfree" data-ex="hands_free" onclick="Exercise.start('hands_free')" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(236, 72, 153, 0.12)); border-color: rgba(139, 92, 246, 0.3);">
+            <span class="ex-icon">🎧</span>
+            <span class="ex-name">Audionauka</span>
+            <span class="ex-desc">Tryb Auta (PL → EN)</span>
+            <span class="ex-xp">+2 XP/słowo</span>
+          </button>
+        </div>
+
+        <div class="ex-group-label" data-ex-group="ai">🤖 Rozmowa, Czytanie &amp; AI</div>
+        <div class="ex-grid" data-ex-grid="ai">
+          <button class="ex-card ex-card-new" data-ex="debate_it" style="grid-column: span 2; background: linear-gradient(135deg, rgba(234, 88, 12, 0.18), rgba(168, 85, 247, 0.18)); border-color: rgba(234, 88, 12, 0.5);" onclick="Exercise.start('debate_it')">
+            <span class="ex-icon">⚖️</span>
+            <span class="ex-name">Debate It! (Symulator Debaty AI)</span>
+            <span class="ex-desc">Wybierz kontrowersyjny temat, broń swojego stanowiska na głos lub pisemnie i pokonaj argumenty AI!</span>
+            <span class="ex-xp">+8-18 XP/runda</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="rpg_adventure" style="grid-column: span 2; background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(124, 58, 237, 0.12)); border-color: rgba(124, 58, 237, 0.35);" onclick="Exercise.start('rpg_adventure')">
+            <span class="ex-icon">⚔️</span>
+            <span class="ex-name">Przygoda RPG z AI</span>
+            <span class="ex-desc">Przeżyj interaktywną historię RPG podejmując decyzje słownikowe!</span>
+            <span class="ex-xp">+6-30 XP/przygoda</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="dialogue" style="grid-column: span 2; background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(245, 158, 11, 0.12)); border-color: rgba(236, 72, 153, 0.35);" onclick="Exercise.start('dialogue')">
+            <span class="ex-icon">💬</span>
+            <span class="ex-name">Symulator Dialogu (Głosowy)</span>
+            <span class="ex-desc">Rozmawiaj na głos z AI, trenuj wymowę i naturalność!</span>
+            <span class="ex-xp">+5-12 XP/wypowiedź</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="daily_fact" style="grid-column: span 2; background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(6,182,212,0.12)); border-color: rgba(16,185,129,0.35);" onclick="Exercise.start('daily_fact')">
+            <span class="ex-icon">🧪</span>
+            <span class="ex-name">Ciekawostka Dnia</span>
+            <span class="ex-desc">Czytaj, poznaj słówka w kontekście, odpowiedz na T/F</span>
+            <span class="ex-xp">+4-18 XP/sesja</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="reader" style="grid-column: span 2; background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(99,102,241,0.14)); border-color: rgba(6,182,212,0.4);" onclick="Exercise.start('reader')">
+            <span class="ex-icon">📖</span>
+            <span class="ex-name">Czytaj własny tekst (LingQ)</span>
+            <span class="ex-desc">Wklej artykuł/piosenkę — zobacz % zrozumienia i dodaj słowa do SRS</span>
+            <span class="ex-xp">+10 XP/tekst</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="sentence_builder" style="grid-column: span 2; background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(168,85,247,0.12)); border-color: rgba(99,102,241,0.35);" onclick="Exercise.start('sentence_builder')">
+            <span class="ex-icon">🔤</span>
+            <span class="ex-name">Budowanie zdań</span>
+            <span class="ex-desc">Ułóż zdanie z rozsypanych słów (AI)</span>
+            <span class="ex-xp">+3 XP/zdanie</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="sentence_translation" style="grid-column: span 2; background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(168, 85, 247, 0.15)); border-color: rgba(245, 158, 11, 0.4);" onclick="Exercise.start('sentence_translation')">
+            <span class="ex-icon">🗣️💬</span>
+            <span class="ex-name">Tłumaczenie Zdań (Głosowo & Pisemnie)</span>
+            <span class="ex-desc">Przetłumacz wygenerowane zdanie z polskiego na angielski. Wybierz trudność oraz tryb głosu lub pisania!</span>
+            <span class="ex-xp">+6-12 XP/zdanie</span>
+          </button>
+          <button class="ex-card ex-card-new" data-ex="voice_coach" style="grid-column: span 2; background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15)); border-color: rgba(99,102,241,0.4);" onclick="Exercise.start('voice_coach')">
+            <span class="ex-icon">🎙️</span>
+            <span class="ex-name">Trener Wymowy AI (Voice Coach)</span>
+            <span class="ex-desc">Nagrywaj wymowę przez mikrofon i otrzymuj wskaźnik płynności oraz porady AI</span>
+            <span class="ex-xp">+6-14 XP/zdanie</span>
+          </button>
+        </div>
+
+        <div class="ex-group-label" data-ex-group="arcade">⏱️ Wyzwania na czas</div>
+        <div class="ex-grid" data-ex-grid="arcade">
+          <button class="ex-card ex-card-new" data-ex="quick_challenge" style="grid-column: span 2; background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(245, 158, 11, 0.12)); border-color: rgba(239, 68, 68, 0.3);" onclick="Exercise.start('quick_challenge')">
+            <span class="ex-icon">⏱️</span>
+            <span class="ex-name">Szybkie Wyzwanie (Arcade)</span>
+            <span class="ex-desc">Przetrwaj jak najdłużej! Poprawna (+3s), Błąd (-5s)</span>
+            <span class="ex-xp">+3 XP/słowo</span>
+          </button>
+          <button class="ex-card" data-ex="speed_round" style="grid-column: span 2;" onclick="Exercise.start('speed_round')"><span class="ex-icon">⚡</span><span class="ex-name">Speed Round</span><span class="ex-desc">60 sekund!</span><span class="ex-xp">+3 XP/słowo</span></button>
+        </div>
       </div>
 
     </section>
@@ -756,7 +770,7 @@
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center">
       <span>Ustawienia są zapisywane lokalnie w pamięci przeglądarki.</span>
-      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.21 build-v38</span>
+      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.21 build-v39</span>
     </div>
   </div>
 </div>

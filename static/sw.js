@@ -1,4 +1,4 @@
-const CACHE = 'eng-2026-12-21-v22';
+const CACHE = 'eng-2026-12-21-v23';
 const ASSETS = [
   './',
   'index.html',

@@ -383,13 +383,13 @@ Object.assign(Exercise, {
       for (const w of (this._dialogueTargetWords || [])) {
         if (w.from_srs && w.srs_id && !w._srsCredited && lowerText.includes((w.word || '').toLowerCase())) {
           w._srsCredited = true;
-          turnXp += 15;
+          turnXp += 8;
           srsCredited.push(w.word);
           API.post('/api/srs/result', { srs_id: w.srs_id, quality: 4 }).catch(() => {});
         }
       }
       if (srsCredited.length && typeof GameFX !== 'undefined') GameFX.playPin();
-      const srsNote = srsCredited.length ? ` <br><strong style="color:#c084fc">🧠 Zaliczono powtórkę SRS: ${srsCredited.join(', ')} (+${srsCredited.length * 15} XP)!</strong>` : '';
+      const srsNote = srsCredited.length ? ` <br><strong style="color:#c084fc">🧠 Zaliczono powtórkę SRS: ${srsCredited.join(', ')} (+${srsCredited.length * 8} XP)!</strong>` : '';
       
       this._dialogueHistory[this._dialogueHistory.length - 1].feedback = {
         score: result.score,

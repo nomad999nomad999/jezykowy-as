@@ -129,7 +129,7 @@ const Exercise = {
     if (ok) {
       this.combo = (this.combo || 0) + 1;
       if (this.combo > (this.maxCombo || 0)) this.maxCombo = this.combo;
-      const bonus = (this.combo % 3 === 0) ? 2 : 0;
+      const bonus = (this.combo % 3 === 0) ? 1 : 0;
       if (bonus > 0) this.comboBonusXp = (this.comboBonusXp || 0) + bonus;
       if (typeof GameFX !== 'undefined') {
         GameFX.playCorrect(this.combo);
@@ -270,7 +270,7 @@ const Exercise = {
         const xpEl = document.getElementById('xpDisplay');
         if (xpEl) xpEl.textContent = res.total_xp + ' XP';
       }
-      const gained = (res && res.xp) ? res.xp : (xpReward || 15);
+      const gained = (res && res.xp) ? res.xp : (xpReward || 10);
       if (typeof XP !== 'undefined' && XP.show) XP.show(gained);
       else if (typeof showXP === 'function') showXP(`+${gained} XP`);
       if (typeof GameFX !== 'undefined' && GameFX.playFanfare) GameFX.playFanfare();

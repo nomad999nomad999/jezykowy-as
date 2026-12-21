@@ -11,6 +11,102 @@ var UI = window.UI || {
     if (page === 'home') Home.load();
     if (page === 'stats') Stats.load();
     if (page === 'lists') Lists.load();
+    if (page === 'exercises') this.renderExercisesLayout();
+  },
+
+  DEFAULT_FAV_EXERCISES: ['smart_mix', 'super_quiz', 'srs', 'match_pairs', 'reader'],
+
+  getFavExercises() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('favorite_exercises') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved.slice(0, 5);
+    } catch (_) {}
+    return [...this.DEFAULT_FAV_EXERCISES];
+  },
+
+  saveFavExercises(list) {
+    localStorage.setItem('favorite_exercises', JSON.stringify(list));
+  },
+
+  toggleFavExercise(exId, ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    let favs = this.getFavExercises();
+    if (favs.includes(exId)) {
+      if (favs.length <= 1) return; // Zostaw minimum 1 ulubione
+      favs = favs.filter(id => id !== exId);
+    } else {
+      if (favs.length >= 5) favs.shift(); // Zamień najstarsze przypięcie (limit 5)
+      favs.push(exId);
+    }
+    this.saveFavExercises(favs);
+    this.renderExercisesLayout();
+  },
+
+  toggleMoreExercises() {
+    const allCont = document.getElementById('exAllContainer');
+    const arrow = document.getElementById('exMoreArrow');
+    if (!allCont) return;
+    const isHidden = allCont.classList.toggle('hidden');
+    if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
+  },
+
+  renderExercisesLayout() {
+    const favGrid = document.getElementById('favExercisesGrid');
+    const allCont = document.getElementById('exAllContainer');
+    if (!favGrid || !allCont) return;
+
+    // Zarejestruj raz oryginalne miejsce każdego kafelka
+    if (!this._exRegistry) {
+      this._exRegistry = {};
+      allCont.querySelectorAll('.ex-card[data-ex]').forEach((card, idx) => {
+        const id = card.dataset.ex;
+        const parentGrid = card.closest('.ex-grid');
+        card._origGrid = parentGrid;
+        card._origOrder = idx;
+        this._exRegistry[id] = card;
+        if (!card.querySelector('.ex-fav-star')) {
+          const star = document.createElement('span');
+          star.className = 'ex-fav-star';
+          star.title = 'Przypnij / odepnij z ulubionych';
+          star.addEventListener('click', (ev) => this.toggleFavExercise(id, ev));
+          card.appendChild(star);
+        }
+      });
+    }
+
+    const favs = this.getFavExercises().filter(id => this._exRegistry[id]);
+    const favSet = new Set(favs);
+
+    // Najpierw przywróć wszystkie nie-ulubione do ich oryginalnych grup w kolejności
+    const nonFavs = Object.values(this._exRegistry)
+      .filter(c => !favSet.has(c.dataset.ex))
+      .sort((a, b) => a._origOrder - b._origOrder);
+
+    nonFavs.forEach(card => {
+      const star = card.querySelector('.ex-fav-star');
+      if (star) { star.textContent = '☆'; star.classList.remove('active'); }
+      card._origGrid.appendChild(card);
+    });
+
+    // Wstaw ulubione w kolejności użytkownika
+    favs.forEach(id => {
+      const card = this._exRegistry[id];
+      const star = card.querySelector('.ex-fav-star');
+      if (star) { star.textContent = '★'; star.classList.add('active'); }
+      favGrid.appendChild(card);
+    });
+
+    // Ukryj puste nagłówki grup wewnątrz "Pozostałe tryby"
+    allCont.querySelectorAll('.ex-grid[data-ex-grid]').forEach(grid => {
+      const groupKey = grid.dataset.exGrid;
+      const hasVisible = grid.children.length > 0;
+      grid.classList.toggle('hidden', !hasVisible);
+      const lbl = allCont.querySelector(`.ex-group-label[data-ex-group="${groupKey}"]`);
+      if (lbl) lbl.classList.toggle('hidden', !hasVisible);
+    });
+
+    const moreCountEl = document.getElementById('exMoreCount');
+    if (moreCountEl) moreCountEl.textContent = String(nonFavs.length);
   },
 
   openSettings() {

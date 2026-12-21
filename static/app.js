@@ -32,6 +32,7 @@ async function startApp() {
   try { if (typeof Home !== 'undefined' && Home.load) Home.load(stats); } catch(e) { console.warn('Home.load error:', e); }
 
   // Navigate to home
+  if (typeof UI !== 'undefined' && UI.renderExercisesLayout) UI.renderExercisesLayout();
   UI.goTo('home');
 }
 

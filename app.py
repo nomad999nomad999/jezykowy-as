@@ -20,21 +20,21 @@ CORS(app, supports_credentials=True)
 # fiszki: 15×3=45 XP, wybór: 15×4=60 XP, luka: 15×6=90 XP, AI: 15×8=120 XP
 # Awans TROCHE→ZNAM: 150 XP → wyraźnie więcej niż 1 sesja fiszek
 XP_TABLE = {
-    "flashcards": 3,        # prosta weryfikacja
-    "multiple_choice": 4,   # 4 opcje do wyboru
-    "fill_blank": 6,        # wpisanie słowa z pamięci
-    "match_pairs": 4,       # dopasowanie
-    "speed_round": 5,       # czas gra rolę
-    "context": 8,           # najtrudniejsze – AI + kontekst
+    "flashcards": 2,        # prosta weryfikacja
+    "multiple_choice": 3,   # 4 opcje do wyboru
+    "fill_blank": 4,        # wpisanie słowa z pamięci
+    "match_pairs": 3,       # dopasowanie
+    "speed_round": 3,       # czas gra rolę
+    "context": 5,           # AI + kontekst
     "hands_free": 2,        # bezdotykowa audionauka
-    "quick_challenge": 5,   # tryb szybkich wyzwań (arcade)
-    "srs": 4,               # powiórka SRS – XP przekazywane z frontendu
-    "sentence_builder": 5,  # budowanie zdań z rozsypanych słów
-    "daily_fact": 8,        # ciekawostka dnia – xp z frontendu
-    "rpg_adventure": 10,    # interaktywna przygoda RPG
-    "dialogue": 8,          # symulator rozmówek (głosowy) - xp per wypowiedź
-    "smart_mix": 6,         # Trening Dnia (Smart Mix)
-    "reader": 15,           # Czytnik własnych tekstów
+    "quick_challenge": 3,   # tryb szybkich wyzwań (arcade)
+    "srs": 2,               # powtórka SRS – XP przekazywane z frontendu
+    "sentence_builder": 3,  # budowanie zdań z rozsypanych słów
+    "daily_fact": 4,        # ciekawostka dnia – xp z frontendu
+    "rpg_adventure": 6,     # interaktywna przygoda RPG
+    "dialogue": 5,          # symulator rozmówek (głosowy) - xp per wypowiedź
+    "smart_mix": 4,         # Trening Dnia (Smart Mix)
+    "reader": 10,           # Czytnik własnych tekstów
 }
 
 def _uid():
@@ -271,7 +271,7 @@ def classify_word():
 
     db.add_word(word, translation, status, "coca", user["id"],
                 example_sentence=ex_sent, example_sentence_pl=ex_sent_pl, example_sentence_tip=ex_sent_tip)
-    xp, lvl, actual, mult = db.add_xp(user["id"], 2)
+    xp, lvl, actual, mult = db.add_xp(user["id"], 1)
     with db.get_conn() as conn:
         conn.execute(
             "INSERT INTO sessions (user_id,exercise_type,words_practiced,correct,duration_sec,xp_earned) VALUES (?,?,?,?,?,?)",
@@ -685,15 +685,12 @@ def save_session():
     duration = data.get("duration",0)
     # Jesli frontend przekaze xp_earned (np. SRS z akumulowanym XP per-karta), uzyj go
     frontend_xp = data.get("xp_earned")
-    combo_bonus = min(50, max(0, int(data.get("combo_bonus") or 0)))
+    combo_bonus = min(15, max(0, int(data.get("combo_bonus") or 0)))
     if frontend_xp is not None:
         xp_earned = int(frontend_xp) + combo_bonus
     else:
         xp_per = XP_TABLE.get(ex_type, 3)
-        xp_earned = correct * xp_per
-        if words_cnt > 0 and correct > 0 and (correct / words_cnt) >= 0.8:
-            xp_earned = round(xp_earned * 1.2)
-        xp_earned += combo_bonus
+        xp_earned = correct * xp_per + combo_bonus
     skip_xp = (ex_type == "srs")
     new_xp, new_lvl, actual_xp, mult = db.add_session(
         ex_type, words_cnt, correct, duration, xp_earned, user["id"], skip_xp=skip_xp
@@ -798,7 +795,7 @@ def srs_result():
     if err: return err, code
     data = request.json
     result = db.update_srs(user["id"], data["srs_id"], data["quality"])
-    xp_map = {5: 5, 4: 4, 3: 3, 2: 1, 1: 0, 0: 0}
+    xp_map = {5: 3, 4: 3, 3: 2, 2: 1, 1: 0, 0: 0}
     xp = xp_map.get(data["quality"], 2)
     if xp > 0:
         db.add_xp(user["id"], xp)

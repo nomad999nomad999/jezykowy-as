@@ -246,8 +246,8 @@ def add_xp(user_id, amount):
     with get_conn() as conn:
         streak_row = conn.execute("SELECT current_streak FROM streak WHERE user_id=?", (user_id,)).fetchone()
         streak = streak_row["current_streak"] if streak_row else 0
-        # Silniejszy mnożnik – mocna motywacja do utrzymania serii
-        multiplier = 2.0 if streak >= 14 else 1.5 if streak >= 7 else 1.25 if streak >= 3 else 1.0
+        # Łagodniejszy mnożnik streaku – bez przesadnej inflacji XP
+        multiplier = 1.5 if streak >= 14 else 1.25 if streak >= 7 else 1.15 if streak >= 3 else 1.0
         if amount <= 0:
             row = conn.execute("SELECT xp, level FROM users WHERE id=?", (user_id,)).fetchone()
             return (row["xp"] if row else 0), (row["level"] if row else "Beginner 🌱"), 0, round(multiplier, 2)
@@ -329,7 +329,7 @@ def _build_promotion_candidate(word_id, word_text, translation, status, streak):
     target_status, threshold = rule
     if (streak or 0) < threshold:
         return None
-    xp_reward = 15 if (status == "NIE_ZNAM" and target_status == "TROCHE") else 30
+    xp_reward = 10 if (status == "NIE_ZNAM" and target_status == "TROCHE") else 20
     return {
         "word_id": word_id,
         "word": word_text,
@@ -365,11 +365,11 @@ def update_status(word_id, new_status, user_id=1):
             conn.execute(
                 "UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP,learned_at=NULL,correct_streak=0 WHERE id=? AND user_id=?",
                 (new_status, word_id, user_id))
-    # XP za awans – rzadkie, więc wysoko punktowane
+    # XP za awans
     xp_base = 0
-    if   old_status == "NIE_ZNAM" and new_status == "TROCHE": xp_base = 15   # pierwsze rozpoznanie
-    elif old_status == "TROCHE"   and new_status == "ZNAM":   xp_base = 30   # pełne opanowanie
-    elif old_status == "NIE_ZNAM" and new_status == "ZNAM":   xp_base = 25   # bezpośrednio do ZNAM
+    if   old_status == "NIE_ZNAM" and new_status == "TROCHE": xp_base = 10   # pierwsze rozpoznanie
+    elif old_status == "TROCHE"   and new_status == "ZNAM":   xp_base = 20   # pełne opanowanie
+    elif old_status == "NIE_ZNAM" and new_status == "ZNAM":   xp_base = 15   # bezpośrednio do ZNAM
     # Degradacje: brak XP (to cofnięcie postępu)
     if xp_base > 0:
         new_xp, lvl, actual, mult = add_xp(user_id, xp_base)
@@ -390,10 +390,10 @@ def update_status(word_id, new_status, user_id=1):
         learned_count = _get_learned_count(user_id)
         milestone = None
         for m, bonus in [
-            (10, 100), (25, 200), (50, 350), (100, 500), (300, 1000), (600, 1500),
-            (900, 2000), (1200, 2500), (1500, 3000), (1650, 3250), (1800, 3500),
-            (1950, 3750), (2100, 4000), (2250, 4250), (2400, 4500), (2550, 4750),
-            (2700, 5000), (2850, 5250), (3000, 6000), (3300, 7000)
+            (10, 50), (25, 100), (50, 150), (100, 250), (300, 500), (600, 800),
+            (900, 1000), (1200, 1250), (1500, 1500), (1650, 1650), (1800, 1800),
+            (1950, 1950), (2100, 2100), (2250, 2250), (2400, 2400), (2550, 2550),
+            (2700, 2700), (2850, 2850), (3000, 3000), (3300, 3500)
         ]:
             if learned_count == m:
                 m_xp, m_lvl, m_actual, m_mult = add_xp(user_id, bonus)
@@ -919,9 +919,9 @@ def _get_daily_quests_def(today_str):
     seed = int(_hashlib.md5(today_str.encode()).hexdigest(), 16)
     chosen = []
     
-    # Quest 1: Classify (20, 50, or 100 words)
-    classify_targets = [20, 50, 100]
-    classify_xps = [50, 100, 180]
+    # Quest 1: Classify (15, 30, or 50 words)
+    classify_targets = [15, 30, 50]
+    classify_xps = [20, 35, 50]
     c_idx = seed % len(classify_targets)
     chosen.append({
         "type": "classify",
@@ -936,29 +936,29 @@ def _get_daily_quests_def(today_str):
         "type": "session",
         "desc": "Ukoncz 2 cwiczenia",
         "target": 2,
-        "xp": 70,
+        "xp": 30,
         "icon": "🏋️"
     })
     
-    # Quests 3, 4, 5: Rotating quests from other activities
+    # Quests 3, 4: Rotating quests from other activities
     pool = [
-        {"type": "speed_round",     "desc": "Ukoncz Speed Round",       "target": 1, "xp": 60, "icon": "⚡"},
-        {"type": "srs",             "desc": "Ukoncz powtorke SRS",      "target": 1, "xp": 60, "icon": "🧠"},
-        {"type": "match_pairs",     "desc": "Ukoncz Dopasuj pary",      "target": 1, "xp": 50, "icon": "🔗"},
-        {"type": "fill_blank",      "desc": "Ukoncz Test pisowni",      "target": 1, "xp": 60, "icon": "✍️"},
-        {"type": "super_quiz",      "desc": "Ukoncz Super-Quiz",        "target": 1, "xp": 75, "icon": "🏆"},
-        {"type": "quick_challenge", "desc": "Ukoncz Szybkie Wyzwanie",  "target": 1, "xp": 60, "icon": "⏱️"},
-        {"type": "daily_fact",      "desc": "Ukoncz Ciekawostke Dnia",  "target": 1, "xp": 70, "icon": "🧪"},
-        {"type": "rpg_adventure",   "desc": "Ukoncz Przygode RPG z AI", "target": 1, "xp": 85, "icon": "⚔️"},
-        {"type": "dialogue",        "desc": "Ukoncz Symulator Dialogu", "target": 1, "xp": 85, "icon": "💬"},
-        {"type": "sentence_builder","desc": "Ukoncz Budowanie zdan",    "target": 1, "xp": 60, "icon": "🔤"},
-        {"type": "hands_free",      "desc": "Ukoncz Audionauke",        "target": 1, "xp": 50, "icon": "🎧"},
-        {"type": "promote_words",   "desc": "Przenies 3 slowa do Poznalem", "target": 3, "xp": 100, "icon": "🎓"},
+        {"type": "speed_round",     "desc": "Ukoncz Speed Round",       "target": 1, "xp": 25, "icon": "⚡"},
+        {"type": "srs",             "desc": "Ukoncz powtorke SRS",      "target": 1, "xp": 25, "icon": "🧠"},
+        {"type": "match_pairs",     "desc": "Ukoncz Dopasuj pary",      "target": 1, "xp": 20, "icon": "🔗"},
+        {"type": "fill_blank",      "desc": "Ukoncz Test pisowni",      "target": 1, "xp": 25, "icon": "✍️"},
+        {"type": "super_quiz",      "desc": "Ukoncz Super-Quiz",        "target": 1, "xp": 30, "icon": "🏆"},
+        {"type": "quick_challenge", "desc": "Ukoncz Szybkie Wyzwanie",  "target": 1, "xp": 25, "icon": "⏱️"},
+        {"type": "daily_fact",      "desc": "Ukoncz Ciekawostke Dnia",  "target": 1, "xp": 25, "icon": "🧪"},
+        {"type": "rpg_adventure",   "desc": "Ukoncz Przygode RPG z AI", "target": 1, "xp": 35, "icon": "⚔️"},
+        {"type": "dialogue",        "desc": "Ukoncz Symulator Dialogu", "target": 1, "xp": 35, "icon": "💬"},
+        {"type": "sentence_builder","desc": "Ukoncz Budowanie zdan",    "target": 1, "xp": 25, "icon": "🔤"},
+        {"type": "hands_free",      "desc": "Ukoncz Audionauke",        "target": 1, "xp": 20, "icon": "🎧"},
+        {"type": "promote_words",   "desc": "Przenies 3 slowa do Poznalem", "target": 3, "xp": 45, "icon": "🎓"},
     ]
     
     chosen_indices = []
     temp_seed = seed
-    while len(chosen_indices) < 3:
+    while len(chosen_indices) < 2:
         idx = temp_seed % len(pool)
         if idx not in chosen_indices:
             chosen_indices.append(idx)
@@ -1001,7 +1001,7 @@ def get_daily_quests(user_id=1):
             "SELECT * FROM daily_quests WHERE user_id=? AND quest_date=? ORDER BY id",
             (user_id, today)
         ).fetchall()
-        if rows and len(rows) < 5:
+        if rows and len(rows) < 4:
             conn.execute("DELETE FROM daily_quests WHERE user_id=? AND quest_date=?", (user_id, today))
             rows = []
         if not rows:
@@ -1104,11 +1104,11 @@ def get_weekly_challenges(user_id=1):
     week_key = _get_week_key()
     default_challenges = [
         {"quest_type": "classify_weekly", "description": "Sklasyfikuj 60 nowych słów w tym tygodniu",
-         "icon": "🔍", "target": 60,  "xp_reward": 250},
+         "icon": "🔍", "target": 60,  "xp_reward": 100},
         {"quest_type": "session_weekly",  "description": "Ukończ 10 dowolnych ćwiczeń w tym tygodniu",
-         "icon": "🏋️", "target": 10,  "xp_reward": 300},
-        {"quest_type": "xp_weekly",       "description": "Zdobądź 600 XP w tym tygodniu",
-         "icon": "⭐", "target": 600, "xp_reward": 450},
+         "icon": "🏋️", "target": 10,  "xp_reward": 120},
+        {"quest_type": "xp_weekly",       "description": "Zdobądź 400 XP w tym tygodniu",
+         "icon": "⭐", "target": 400, "xp_reward": 180},
     ]
     with get_conn() as conn:
         _ensure_weekly_table(conn)
@@ -1510,12 +1510,12 @@ def claim_daily_chest(user_id):
             reward = {"kind": "streak_freeze", "amount": 1, "label": "🧊 +1 Zamrożenie Serii!"}
             conn.execute("UPDATE user_inventory SET streak_freezes = streak_freezes + 1, last_chest_date=? WHERE user_id=?", (today, user_id))
         elif roll < 0.65:
-            reward = {"kind": "xp", "amount": 100, "label": "💎 +100 XP ze Skrzynki Dnia!"}
-            conn.execute("UPDATE users SET xp = xp + 100 WHERE id=?", (user_id,))
+            reward = {"kind": "xp", "amount": 50, "label": "💎 +50 XP ze Skrzynki Dnia!"}
+            conn.execute("UPDATE users SET xp = xp + 50 WHERE id=?", (user_id,))
             conn.execute("UPDATE user_inventory SET last_chest_date=? WHERE user_id=?", (today, user_id))
         else:
-            reward = {"kind": "xp", "amount": 50, "label": "🎁 +50 XP ze Skrzynki Dnia!"}
-            conn.execute("UPDATE users SET xp = xp + 50 WHERE id=?", (user_id,))
+            reward = {"kind": "xp", "amount": 25, "label": "🎁 +25 XP ze Skrzynki Dnia!"}
+            conn.execute("UPDATE users SET xp = xp + 25 WHERE id=?", (user_id,))
             conn.execute("UPDATE user_inventory SET last_chest_date=? WHERE user_id=?", (today, user_id))
         conn.commit()
     return {"ok": True, "reward": reward, **get_shop_state(user_id)}, 200

@@ -352,7 +352,7 @@ var Home = window.Home || {
       } else {
         const srsPart = srsCount > 0 ? `${Math.min(3, srsCount)} powtórek SRS + ` : '';
         if (macTitle) macTitle.innerHTML = '⚡ Trening Dnia (Smart Mix)';
-        if (macSubtitle) macSubtitle.textContent = `${srsPart}Szybki Quiz w 90 sekund • Bonus +25 XP za ukończenie`;
+        if (macSubtitle) macSubtitle.textContent = `${srsPart}Szybki Quiz w 90 sekund • Bonus +15 XP za ukończenie`;
         if (macProgressInfo) macProgressInfo.textContent = srsCount > 0
           ? `KLIKNIJ, ABY ZROBIĆ MIX (${srsCount} SRS czeka)`
           : `KLIKNIJ, ABY ROZPOCZĄĆ TRENING DNIA`;
