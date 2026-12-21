@@ -221,6 +221,18 @@ def update_status(word_id):
     result = db.update_status(word_id, request.json["status"], user["id"])
     return jsonify({"ok": True, **result})
 
+@app.route("/api/words/promotion-suggestions")
+def promotion_suggestions():
+    user, err, code = _require_user()
+    if err: return err, code
+    return jsonify(db.get_promotion_suggestions(user["id"]))
+
+@app.route("/api/words/<int:word_id>/snooze-promotion", methods=["POST"])
+def snooze_promotion(word_id):
+    user, err, code = _require_user()
+    if err: return err, code
+    return jsonify(db.snooze_promotion(word_id, user["id"]))
+
 @app.route("/api/words/<int:word_id>/delete", methods=["POST"])
 def delete_word(word_id):
     user, err, code = _require_user()
@@ -719,8 +731,8 @@ def review_result():
     user, err, code = _require_user()
     if err: return err, code
     data = request.json
-    db.update_review_result(data["word_id"], data["correct"], user["id"])
-    return jsonify({"ok": True})
+    res = db.update_review_result(data["word_id"], data["correct"], user["id"])
+    return jsonify(res or {"ok": True})
 
 @app.route("/api/stats/vocab-chart")
 def vocab_chart():

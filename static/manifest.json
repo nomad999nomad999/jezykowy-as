@@ -1,7 +1,7 @@
 {
-  "name": "Jezykowy AS",
-  "short_name": "Jezykowy AS",
-  "description": "Ucz sie angielskiego z Adim - inteligentna nauka slownictwa COCA",
+  "name": "Językowy AS",
+  "short_name": "Językowy AS",
+  "description": "Ucz się angielskiego z Adim - inteligentna nauka słownictwa COCA",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -11,16 +11,28 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "icon.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "icon.png",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

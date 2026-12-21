@@ -38,6 +38,7 @@ Object.assign(Exercise, {
     this._sbSentence = '';
     this._sbPlaced = [];
     this._sbPool = [];
+    this._sbWrongThisCard = false;
 
     document.getElementById('modalBody').innerHTML = `
       <div style="padding:16px 12px;max-width:420px;margin:0 auto">
@@ -175,6 +176,7 @@ Object.assign(Exercise, {
 
     const fb = document.getElementById('sbFeedback');
     const area = document.getElementById('sbAnswerArea');
+    const curWord = this.data[this.idx];
 
     if (isCorrect) {
       this.score++;
@@ -182,12 +184,19 @@ Object.assign(Exercise, {
       this.xpEarned = (this.xpEarned || 0) + cardXp;
       showXP(`+${cardXp} XP`);
       this.setScore();
+      if (curWord && curWord.id && !this._sbWrongThisCard) {
+        this.reportWordResult(curWord.id, true);
+      }
       if (fb) { fb.textContent = '✅ Świetnie! Zdanie poprawne!'; fb.style.color = 'var(--green)'; }
       if (area) area.style.borderColor = 'var(--green)';
       // Disable chips
       document.querySelectorAll('.sb-chip').forEach(b => b.disabled = true);
       this.later(() => { this.idx++; this.renderSentenceBuilder(); }, 1400);
     } else {
+      if (curWord && curWord.id && !this._sbWrongThisCard) {
+        this._sbWrongThisCard = true;
+        this.reportWordResult(curWord.id, false);
+      }
       if (fb) {
         fb.innerHTML = `❌ Błąd! Poprawne: <em style="color:var(--text2)">${correct}</em>`;
         fb.style.color = 'var(--red)';
@@ -206,12 +215,14 @@ Object.assign(Exercise, {
     const total = this.data.length;
     const pct = total > 0 ? Math.round(this.score / total * 100) : 0;
     const emoji = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';
+    Promise.resolve().then(() => this.refreshSessionPromoSlot());
     document.getElementById('modalBody').innerHTML = `
       <div style="text-align:center;padding:30px 20px">
         <div style="font-size:52px;margin-bottom:12px">${emoji}</div>
         <h3 style="color:var(--text1);margin-bottom:6px">Ćwiczenie ukończone!</h3>
         <p style="color:var(--text3);font-size:14px;margin-bottom:4px">${this.score}/${total} poprawnych (${pct}%)</p>
         <p style="color:var(--text3);font-size:12px;margin-bottom:16px">+${this.xpEarned} XP zarobione podczas sesji</p>
+        <div id="promoSuggestionsSlot">${this.renderPromoSuggestionsHtml(this._promoCandidates, 'session')}</div>
         <button class="btn btn-primary" style="margin-top:4px;margin-right:8px" onclick="Exercise.start('sentence_builder')">Zagraj ponownie 🔄</button>
         <button class="btn btn-outline" style="margin-top:4px" onclick="Exercise.close()">Zakończ</button>
       </div>`;

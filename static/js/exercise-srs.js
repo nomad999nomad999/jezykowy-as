@@ -112,6 +112,7 @@ Object.assign(Exercise, {
     const token = this._sessionToken;
     document.querySelectorAll('.srs-btn').forEach(b => b.disabled = true);
     const res = await API.post('/api/srs/result', { srs_id: srsId, quality });
+    this._recordPromoCandidate(res && res.promotion_candidate);
     if (res && res.interval !== undefined) {
       const intEl = document.getElementById('srsInterval');
       if (intEl) {
@@ -152,8 +153,10 @@ Object.assign(Exercise, {
           <div>😐 Trudne → wraca jutro</div>
           <div>😓 Nie wiem → wraca jutro (reset)</div>
         </div>
+        <div id="promoSuggestionsSlot">${this.renderPromoSuggestionsHtml(this._promoCandidates, 'session')}</div>
         <button class="btn btn-primary" style="margin-top:4px" onclick="Exercise.close()">Zakończ</button>
       </div>`;
+    this.refreshSessionPromoSlot();
   },
 
   // ─── SENTENCE BUILDER ────────────────────────────────────────────────────────

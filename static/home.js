@@ -266,6 +266,7 @@ var Home = window.Home || {
 
     // Render COCA levels
     this.renderLevels(stats?.znam || 0);
+    await this.loadPromoSuggestions();
 
     // Vocab counts on home
     if (stats) {
@@ -525,6 +526,19 @@ var Home = window.Home || {
         break;
       default:
         UI.goTo('exercises');
+    }
+  },
+
+  async loadPromoSuggestions() {
+    const slot = document.getElementById('homePromoSuggestions');
+    if (!slot || typeof Exercise === 'undefined' || !Exercise.renderPromoSuggestionsHtml) return;
+    try {
+      const list = await API.get('/api/words/promotion-suggestions');
+      slot.innerHTML = Array.isArray(list) && list.length
+        ? Exercise.renderPromoSuggestionsHtml(list, 'home')
+        : '';
+    } catch (_) {
+      slot.innerHTML = '';
     }
   },
 

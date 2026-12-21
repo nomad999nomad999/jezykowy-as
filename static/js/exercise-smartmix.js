@@ -116,7 +116,8 @@ Object.assign(Exercise, {
     this.recordAnswer(ok);
     this.setScore();
     try {
-      await API.post('/api/srs/result', { srs_id: srsId, quality });
+      const res = await API.post('/api/srs/result', { srs_id: srsId, quality });
+      this._recordPromoCandidate(res && res.promotion_candidate);
     } catch (_) {}
     this.smTimeout = this.later(() => {
       this.idx++;
@@ -139,7 +140,7 @@ Object.assign(Exercise, {
       });
     }
     document.querySelectorAll('#smOptions .mc-option').forEach(b => b.disabled = true);
-    API.post('/api/review_result', { word_id: wordId, correct: ok });
+    this.reportWordResult(wordId, ok);
 
     this.smTimeout = this.later(() => {
       this.idx++;

@@ -173,7 +173,7 @@ Object.assign(Exercise, {
     document.querySelectorAll('#sqOptions .mc-option').forEach(b => b.disabled = true);
     
     // Submit review result
-    API.post('/api/review_result', { word_id: wordId, correct: ok });
+    this.reportWordResult(wordId, ok);
 
     if (ok) {
       // Poprawna odpowiedź — przejdź automatycznie po krótkiej chwili
@@ -371,14 +371,14 @@ Object.assign(Exercise, {
         floatEl.textContent = '+3s';
         floatEl.className = 'qc-float-indicator float-green show';
       }
-      API.post('/api/review_result', { word_id: wordId, correct: true });
+      this.reportWordResult(wordId, true);
     } else {
       this.qcTime = Math.max(0, this.qcTime - 5);
       if (floatEl) {
         floatEl.textContent = '-5s';
         floatEl.className = 'qc-float-indicator float-red show';
       }
-      API.post('/api/review_result', { word_id: wordId, correct: false });
+      this.reportWordResult(wordId, false);
     }
     
     const scoreBadges = document.querySelectorAll('.qc-score-badge strong');
@@ -425,8 +425,10 @@ Object.assign(Exercise, {
           </div>
         </div>
         
+        <div id="promoSuggestionsSlot">${this.renderPromoSuggestionsHtml(this._promoCandidates, 'session')}</div>
         <button class="btn btn-primary" style="margin-top:12px;width:100%;max-width:240px;background:linear-gradient(135deg, rgba(239, 68, 68, 1), rgba(245, 158, 11, 1))" onclick="Exercise.start('quick_challenge')">Zagraj ponownie ⚡</button>
         <button class="btn btn-outline" style="margin-top:8px;width:100%;max-width:240px" onclick="Exercise.close()">Zakończ</button>
       </div>`;
+    this.refreshSessionPromoSlot();
   }
 });

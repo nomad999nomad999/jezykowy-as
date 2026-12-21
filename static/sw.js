@@ -1,4 +1,4 @@
-const CACHE = 'eng-2026-11-27-v20';
+const CACHE = 'eng-2026-12-21-v22';
 const ASSETS = [
   './',
   'index.html',
@@ -17,6 +17,8 @@ const ASSETS = [
   'app.js',
   'manifest.json',
   'icon.png',
+  'icon-192.png',
+  'icon-512.png',
   'dexie.min.js',
   'js/game-fx.js',
   'js/adi-shop.js',
@@ -40,7 +42,9 @@ const ASSETS = [
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE).then(cache =>
+      Promise.allSettled(ASSETS.map(url => cache.add(url)))
+    )
   );
 });
 

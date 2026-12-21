@@ -12,6 +12,7 @@ function reclassifyBar(wordId, word) {
 const Exercise = {
   type: null, data: [], idx: 0, score: 0, total: 0, startTime: 0, xpEarned: 0, _sessionToken: 0,
   combo: 0, maxCombo: 0, comboBonusXp: 0, _timers: [], _completed: false, _smSrsCount: 0,
+  _promoCandidates: [], _pendingReviews: [],
 
   later(fn, ms) {
     const token = this._sessionToken;
@@ -34,6 +35,7 @@ const Exercise = {
     this.clearTimers();
     this.type = type; this.idx = 0; this.score = 0; this.total = 0; this.data = []; this.xpEarned = 0;
     this.combo = 0; this.maxCombo = 0; this.comboBonusXp = 0; this._completed = false; this._smSrsCount = 0;
+    this._promoCandidates = []; this._pendingReviews = [];
     this.setScore();
     const titles = { super_quiz:'🏆 Super-Quiz', flashcards:'🎴 Fiszki', multiple_choice:'🎯 Wybór wielokrotny', fill_blank:'✍️ Test pisowni', match_pairs:'🔗 Dopasuj pary', speed_round:'⚡ Speed Round', context:'🧩 Kontekst AI', audio_quiz:'🔊 Audio Quiz', srs:'🧠 Powtórka SRS', hands_free:'🎧 Audionauka', quick_challenge:'⚡ Szybkie Wyzwanie', sentence_builder:'🔤 Budowanie zdań', daily_fact:'🧪 Ciekawostka Dnia', rpg_adventure:'⚔️ Przygoda RPG z AI', dialogue:'💬 Symulator Dialogu', voice_coach:'🎙️ Trener Wymowy AI', sentence_translation:'🗣️💬 Tłumaczenie Zdań', debate_it:'⚖️ Debate It! - Debata AI', smart_mix:'⚡ Trening Dnia (Smart Mix)', reader:'📖 Czytaj własny tekst' };
     document.getElementById('modalTitle').textContent = titles[type] || type;
@@ -172,9 +174,140 @@ const Exercise = {
         <div class="result-score">${this.score}/${this.total}</div>
         <div class="result-label">${pct}% poprawnych${extra}</div>
         ${comboLine}
+        <div id="promoSuggestionsSlot">${this.renderPromoSuggestionsHtml(this._promoCandidates, 'session')}</div>
         <button class="btn btn-primary" style="margin-top:24px" onclick="Exercise.start('${this.type}')">Zagraj ponownie</button>
         <button class="btn btn-outline" style="margin-top:8px" onclick="Exercise.close()">Zakończ</button>
       </div>`;
+    this.refreshSessionPromoSlot();
+  },
+
+  reportWordResult(wordId, ok) {
+    if (!wordId) return Promise.resolve(null);
+    const p = API.post('/api/review_result', { word_id: wordId, correct: !!ok })
+      .then(res => {
+        this._recordPromoCandidate(res && res.promotion_candidate);
+        return res;
+      })
+      .catch(() => null);
+    if (!this._pendingReviews) this._pendingReviews = [];
+    this._pendingReviews.push(p);
+    return p;
+  },
+
+  _recordPromoCandidate(cand) {
+    if (!cand || !cand.word_id) return;
+    if (!this._promoCandidates) this._promoCandidates = [];
+    const idx = this._promoCandidates.findIndex(c => c.word_id === cand.word_id);
+    if (idx >= 0) this._promoCandidates[idx] = cand;
+    else this._promoCandidates.push(cand);
+  },
+
+  async refreshSessionPromoSlot() {
+    const token = this._sessionToken;
+    const pending = this._pendingReviews ? [...this._pendingReviews] : [];
+    if (pending.length) {
+      await Promise.allSettled(pending);
+    }
+    if (this._sessionToken !== token) return;
+    const slot = document.getElementById('promoSuggestionsSlot');
+    if (slot) {
+      slot.innerHTML = this.renderPromoSuggestionsHtml(this._promoCandidates, 'session');
+    }
+  },
+
+  _promoLabel(status) {
+    if (status === 'NIE_ZNAM') return '❌ Nie znam';
+    if (status === 'TROCHE') return '⚠️ Trochę';
+    if (status === 'ZNAM') return '✅ Znam';
+    return status || '';
+  },
+
+  renderPromoSuggestionsHtml(candidates, scope = 'session') {
+    if (!candidates || !candidates.length) return '';
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const rows = candidates.map(c => `
+      <div class="promo-sug-row" id="promoRow-${scope}-${c.word_id}">
+        <div class="promo-sug-info">
+          <div class="promo-sug-word">
+            <strong>${esc(c.word)}</strong>
+            ${c.translation ? `<span class="promo-sug-tr">— ${esc(c.translation)}</span>` : ''}
+          </div>
+          <div class="promo-sug-meta">
+            <span class="promo-sug-streak">🔥 ${c.correct_streak} bezbłędnych z rzędu</span>
+            <span class="promo-sug-arrow">${this._promoLabel(c.from_status)} → ${this._promoLabel(c.to_status)}</span>
+          </div>
+        </div>
+        <div class="promo-sug-actions">
+          <button class="btn btn-primary promo-btn-accept" onclick="Exercise.acceptPromotion(${c.word_id}, '${c.to_status}', ${c.xp_reward || 15}, '${scope}')">
+            ✅ Awansuj (+${c.xp_reward || 15} XP)
+          </button>
+          <button class="btn btn-outline promo-btn-snooze" onclick="Exercise.snoozePromotion(${c.word_id}, '${scope}')">
+            ⏳ Zostaw jeszcze
+          </button>
+        </div>
+      </div>`).join('');
+    return `
+      <div class="promo-sug-card" id="promoCard-${scope}">
+        <div class="promo-sug-hdr">
+          <span>🎓 Sugerowane awanse słów (${candidates.length})</span>
+          <small>Zmienimy listę dopiero po Twoim potwierdzeniu</small>
+        </div>
+        ${rows}
+      </div>`;
+  },
+
+  async acceptPromotion(wordId, toStatus, xpReward, scope = 'session') {
+    const row = document.getElementById(`promoRow-${scope}-${wordId}`);
+    if (row) row.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      const res = await API.post(`/api/words/${wordId}/status`, { status: toStatus });
+      if (this._promoCandidates) {
+        this._promoCandidates = this._promoCandidates.filter(c => c.word_id !== wordId);
+      }
+      if (res && res.total_xp !== undefined) {
+        Session.xp = res.total_xp;
+        localStorage.setItem('uxp', res.total_xp);
+        const xpEl = document.getElementById('xpDisplay');
+        if (xpEl) xpEl.textContent = res.total_xp + ' XP';
+      }
+      const gained = (res && res.xp) ? res.xp : (xpReward || 15);
+      if (typeof XP !== 'undefined' && XP.show) XP.show(gained);
+      else if (typeof showXP === 'function') showXP(`+${gained} XP`);
+      if (typeof GameFX !== 'undefined' && GameFX.playFanfare) GameFX.playFanfare();
+      if (row) {
+        row.innerHTML = `<div class="promo-sug-done">✅ Przeniesiono na listę <strong>${this._promoLabel(toStatus)}</strong> (+${gained} XP)!</div>`;
+      }
+      if (scope === 'home' && typeof Home !== 'undefined' && Home.load) {
+        setTimeout(() => Home.load(), 900);
+      }
+    } catch (_) {
+      if (row) row.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+  },
+
+  async snoozePromotion(wordId, scope = 'session') {
+    const row = document.getElementById(`promoRow-${scope}-${wordId}`);
+    if (row) row.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      await API.post(`/api/words/${wordId}/snooze-promotion`, {});
+      if (this._promoCandidates) {
+        this._promoCandidates = this._promoCandidates.filter(c => c.word_id !== wordId);
+      }
+      if (row) {
+        row.innerHTML = `<div class="promo-sug-snoozed">⏳ Zostawiono na obecnej liście (licznik wyzerowany).</div>`;
+      }
+      if (scope === 'home') {
+        setTimeout(() => {
+          if (row) row.remove();
+          const card = document.getElementById('promoCard-home');
+          if (card && !card.querySelector('.promo-sug-row') && typeof Home !== 'undefined' && Home.loadPromoSuggestions) {
+            Home.loadPromoSuggestions();
+          }
+        }, 800);
+      }
+    } catch (_) {
+      if (row) row.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
   },
 
   async reclassify(wordId, status, btn) {

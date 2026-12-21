@@ -53,6 +53,41 @@ window.addEventListener('load', async () => {
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+// Obsługa instalacji PWA (Android/Chrome beforeinstallprompt + podpowiedź iOS)
+window._deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window._deferredPwaPrompt = e;
+  const pickerBtn = document.getElementById('pickerInstallBtn');
+  if (pickerBtn) pickerBtn.classList.remove('hidden');
+});
+window.addEventListener('appinstalled', () => {
+  window._deferredPwaPrompt = null;
+  const pickerBtn = document.getElementById('pickerInstallBtn');
+  if (pickerBtn) pickerBtn.classList.add('hidden');
+});
+window.installPWA = async function () {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (isStandalone) {
+    alert('Aplikacja jest już zainstalowana na tym urządzeniu! 🎉');
+    return;
+  }
+  if (window._deferredPwaPrompt) {
+    window._deferredPwaPrompt.prompt();
+    try { await window._deferredPwaPrompt.userChoice; } catch (_) {}
+    window._deferredPwaPrompt = null;
+    const pickerBtn = document.getElementById('pickerInstallBtn');
+    if (pickerBtn) pickerBtn.classList.add('hidden');
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    alert('Aby zainstalować na iPhone/iPad: otwórz w Safari, kliknij przycisk Udostępnij (kwadrat ze strzałką w górę) i wybierz „Do ekranu początkowego”.');
+  } else {
+    alert('Jeśli systemowe okno się nie pojawiło: otwórz menu przeglądarki (⋮ w prawym górnym rogu Chrome) i wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.');
+  }
+};
+
 // Automatyczne odnawianie Wake Locka po powrocie do widocznej karty
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible' && Exercise.type === 'hands_free' && Exercise.isPlaying) {

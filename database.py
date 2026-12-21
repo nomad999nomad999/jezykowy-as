@@ -128,6 +128,10 @@ def init_db():
             if not _col_exists(conn, "words", col):
                 conn.execute(f"ALTER TABLE words ADD COLUMN {col} TEXT DEFAULT NULL")
 
+        # Migracja – licznik poprawnych odpowiedzi z rzędu do sugestii awansu słów
+        if not _col_exists(conn, "words", "correct_streak"):
+            conn.execute("ALTER TABLE words ADD COLUMN correct_streak INTEGER DEFAULT 0")
+
         # Migracja – usuń kolumnę password z users (SQLite nie obsługuje DROP COLUMN wprost)
         if _col_exists(conn, 'users', 'password'):
             conn.executescript("""
@@ -313,6 +317,30 @@ def load_basic_words(words_list):
         """, words_list)
 
 # ─── Words ────────────────────────────────────────────────────────────────────
+PROMO_THRESHOLDS = {
+    "NIE_ZNAM": ("TROCHE", 4),
+    "TROCHE": ("ZNAM", 6),
+}
+
+def _build_promotion_candidate(word_id, word_text, translation, status, streak):
+    rule = PROMO_THRESHOLDS.get(status)
+    if not rule:
+        return None
+    target_status, threshold = rule
+    if (streak or 0) < threshold:
+        return None
+    xp_reward = 15 if (status == "NIE_ZNAM" and target_status == "TROCHE") else 30
+    return {
+        "word_id": word_id,
+        "word": word_text,
+        "translation": translation or "",
+        "from_status": status,
+        "to_status": target_status,
+        "correct_streak": streak,
+        "threshold": threshold,
+        "xp_reward": xp_reward,
+    }
+
 def update_status(word_id, new_status, user_id=1):
     """Zmień status słowa i przyznaj XP za awans. Zwraca info o XP i milestone."""
     with get_conn() as conn:
@@ -324,18 +352,18 @@ def update_status(word_id, new_status, user_id=1):
         conn.execute(
             "INSERT INTO word_promotions (user_id,word_id,word_text,from_status,to_status) VALUES (?,?,?,?,?)",
             (user_id, word_id, word_text, old_status, new_status))
-        # Ustaw learned_at gdy słowo przechodzi DO ZNAM
+        # Ustaw learned_at gdy słowo przechodzi DO ZNAM oraz zresetuj serię awansu
         if new_status == "ZNAM":
             if old_status != "ZNAM":
                 conn.execute(
-                    "UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP,learned_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?",
+                    "UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP,learned_at=CURRENT_TIMESTAMP,correct_streak=0 WHERE id=? AND user_id=?",
                     (new_status, word_id, user_id))
             else:
-                conn.execute("UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP WHERE id=? AND user_id=?",
+                conn.execute("UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP,correct_streak=0 WHERE id=? AND user_id=?",
                              (new_status, word_id, user_id))
         else:
             conn.execute(
-                "UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP,learned_at=NULL WHERE id=? AND user_id=?",
+                "UPDATE words SET status=?,last_reviewed=CURRENT_TIMESTAMP,learned_at=NULL,correct_streak=0 WHERE id=? AND user_id=?",
                 (new_status, word_id, user_id))
     # XP za awans – rzadkie, więc wysoko punktowane
     xp_base = 0
@@ -642,13 +670,58 @@ def search_words(query, user_id=1, status=None):
                 (q, q, user_id)).fetchall()
         return [dict(r) for r in rows]
 
+def _apply_word_review(conn, word_id, user_id, correct):
+    row = conn.execute("SELECT * FROM words WHERE id=? AND user_id=?", (word_id, user_id)).fetchone()
+    if not row:
+        return {"ok": False, "promotion_candidate": None}
+    rc = (row["review_count"] or 0) + 1
+    cc = (row["correct_count"] or 0) + (1 if correct else 0)
+    prev_streak = row["correct_streak"] if "correct_streak" in row.keys() and row["correct_streak"] else 0
+    new_streak = (prev_streak + 1) if correct else 0
+    conn.execute(
+        "UPDATE words SET review_count=?,correct_count=?,correct_streak=?,last_reviewed=CURRENT_TIMESTAMP WHERE id=? AND user_id=?",
+        (rc, cc, new_streak, word_id, user_id)
+    )
+    tr = row["translation"] or ""
+    if not tr:
+        coca = conn.execute("SELECT translation FROM coca_words WHERE word=?", (row["word"],)).fetchone()
+        if coca:
+            tr = coca["translation"] or ""
+    candidate = _build_promotion_candidate(row["id"], row["word"], tr, row["status"], new_streak) if correct else None
+    return {"ok": True, "correct_streak": new_streak, "promotion_candidate": candidate}
+
 def update_review_result(word_id, correct, user_id=1):
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM words WHERE id=? AND user_id=?", (word_id, user_id)).fetchone()
-        if not row: return
-        rc = (row["review_count"] or 0) + 1
-        cc = (row["correct_count"] or 0) + (1 if correct else 0)
-        conn.execute("UPDATE words SET review_count=?,correct_count=?,last_reviewed=CURRENT_TIMESTAMP WHERE id=?", (rc,cc,word_id))
+        return _apply_word_review(conn, word_id, user_id, bool(correct))
+
+def get_promotion_suggestions(user_id=1, limit=20):
+    """Zwraca słowa kwalifikujące się do sugerowanego awansu (bez automatycznej zmiany statusu)."""
+    t_nie = PROMO_THRESHOLDS["NIE_ZNAM"][1]
+    t_tro = PROMO_THRESHOLDS["TROCHE"][1]
+    with get_conn() as conn:
+        rows = conn.execute("""
+            SELECT w.id, w.word, COALESCE(NULLIF(w.translation,''), c.translation, '') as translation,
+                   w.status, COALESCE(w.correct_streak, 0) as correct_streak
+            FROM words w
+            LEFT JOIN coca_words c ON c.word = w.word
+            WHERE w.user_id=?
+              AND ((w.status='NIE_ZNAM' AND COALESCE(w.correct_streak, 0) >= ?)
+                OR (w.status='TROCHE' AND COALESCE(w.correct_streak, 0) >= ?))
+            ORDER BY w.correct_streak DESC, w.last_reviewed DESC
+            LIMIT ?
+        """, (user_id, t_nie, t_tro, limit)).fetchall()
+        out = []
+        for r in rows:
+            cand = _build_promotion_candidate(r["id"], r["word"], r["translation"], r["status"], r["correct_streak"])
+            if cand:
+                out.append(cand)
+        return out
+
+def snooze_promotion(word_id, user_id=1):
+    """Resetuje licznik bezbłędnych odpowiedzi, zostawiając słowo na obecnej liście."""
+    with get_conn() as conn:
+        conn.execute("UPDATE words SET correct_streak=0 WHERE id=? AND user_id=?", (word_id, user_id))
+    return {"ok": True}
 
 # ─── Sessions & Streak ────────────────────────────────────────────────────────
 def add_session(exercise_type, words_practiced, correct, duration_sec, xp_earned, user_id=1, skip_xp=False):
@@ -1327,8 +1400,14 @@ def update_srs(user_id, srs_id, quality):
             UPDATE srs_cards SET ef=?, interval=?, repetitions=?, next_review=?, last_review=date('now')
             WHERE id=?
         """, (new_ef, new_interval, new_reps, next_rev, srs_id))
+        review_info = _apply_word_review(conn, row["word_id"], user_id, int(quality) >= 3) if row["word_id"] else {}
         conn.commit()
-        return {"next_review": next_rev, "interval": new_interval, "ef": round(new_ef,2)}
+        return {
+            "next_review": next_rev,
+            "interval": new_interval,
+            "ef": round(new_ef, 2),
+            "promotion_candidate": review_info.get("promotion_candidate") if review_info else None,
+        }
 
 def pin_word_to_srs(user_id, word, translation=""):
     """Dodaje lub przenosi kliknięte słówko do nauki (TROCHE) i kolejki SRS na dziś."""

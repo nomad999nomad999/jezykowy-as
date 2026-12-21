@@ -112,7 +112,7 @@ Object.assign(Exercise, {
     document.getElementById('mco'+idx).classList.add(ok ? 'correct' : 'wrong');
     if (!ok) document.querySelectorAll('.mc-option').forEach(b => { if (b.textContent.trim() === correct) b.classList.add('correct'); });
     document.querySelectorAll('.mc-option').forEach(b => b.disabled = true);
-    API.post('/api/review_result', { word_id: wordId, correct: ok });
+    this.reportWordResult(wordId, ok);
     const rc = document.getElementById('mcReclass');
     if (rc) rc.innerHTML = reclassifyBar(wordId, '');
     setTimeout(() => { this.idx++; this.renderMC(); }, 2000);
@@ -176,7 +176,7 @@ Object.assign(Exercise, {
       Speech.speak(w.word);
     }
 
-    await API.post('/api/review_result', { word_id: w.id, correct: ok });
+    await this.reportWordResult(w.id, ok);
 
     this.later(() => {
       this.idx++;
@@ -216,11 +216,16 @@ Object.assign(Exercise, {
       a.classList.remove('selected'); a.classList.add('matched'); b.classList.add('matched');
       this.mpMatched++; this.score++;
       this.recordAnswer(true);
+      this.reportWordResult(parseInt(a.dataset.pair, 10), true);
       this.mpSel = null;
       if (this.mpMatched === this.data.length) this.later(() => this.showResult(), 600);
     } else {
       a.classList.remove('selected'); a.classList.add('wrong-flash'); b.classList.add('wrong-flash');
       this.recordAnswer(false);
+      const pidA = parseInt(a.dataset.pair, 10);
+      const pidB = parseInt(b.dataset.pair, 10);
+      if (pidA) this.reportWordResult(pidA, false);
+      if (pidB && pidB !== pidA) this.reportWordResult(pidB, false);
       setTimeout(() => { a.classList.remove('wrong-flash'); b.classList.remove('wrong-flash'); }, 500);
       this.mpSel = null;
     }
@@ -273,9 +278,11 @@ Object.assign(Exercise, {
 
   srAnswer(chosen, correct, idx) {
     const ok = chosen === correct;
+    const w = this.data[this.idx];
     if (ok) this.score++;
     this.recordAnswer(ok);
     this.total++;
+    if (w && w.id) this.reportWordResult(w.id, ok);
     const btns = document.querySelectorAll('.mc-option');
     if (btns[idx]) { btns[idx].classList.add(ok ? 'correct' : 'wrong'); btns[idx].disabled = true; }
     
@@ -318,7 +325,7 @@ Object.assign(Exercise, {
     document.querySelectorAll('.mc-option')[idx].classList.add(ok ? 'correct' : 'wrong');
     if (!ok) document.querySelectorAll('.mc-option').forEach(b => { if (b.textContent.trim() === correct) b.classList.add('correct'); });
     document.querySelectorAll('.mc-option').forEach(b => b.disabled = true);
-    API.post('/api/review_result', { word_id: wordId, correct: ok });
+    this.reportWordResult(wordId, ok);
     const rc = document.getElementById('ctxReclass');
     if (rc) rc.innerHTML = reclassifyBar(wordId, '');
     setTimeout(() => { this.idx++; this.loadCtx(); }, 2500);
@@ -379,7 +386,7 @@ Object.assign(Exercise, {
       });
     }
     document.querySelectorAll('#aqOptions .mc-option').forEach(b => b.disabled = true);
-    API.post('/api/review_result', { word_id: wordId, correct: ok });
+    this.reportWordResult(wordId, ok);
     setTimeout(() => { this.idx++; this.renderAQ(); }, 1600);
   },
 

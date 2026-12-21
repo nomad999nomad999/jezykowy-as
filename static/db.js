@@ -1260,6 +1260,47 @@ const DB = {
     }
   },
 
+  _PROMO_THRESHOLDS: {
+    NIE_ZNAM: { to: "TROCHE", threshold: 4, xp: 15 },
+    TROCHE: { to: "ZNAM", threshold: 6, xp: 30 }
+  },
+
+  async _buildPromotionCandidate(w) {
+    if (!w) return null;
+    const rule = this._PROMO_THRESHOLDS[w.status];
+    const streak = w.correct_streak || 0;
+    if (!rule || streak < rule.threshold) return null;
+    let tr = w.translation || "";
+    if (!tr && w.word) {
+      const coca = await this.db.coca_words.where("word").equals(w.word).first();
+      if (coca && coca.translation) tr = coca.translation;
+    }
+    return {
+      word_id: w.id,
+      word: w.word,
+      translation: tr,
+      from_status: w.status,
+      to_status: rule.to,
+      correct_streak: streak,
+      threshold: rule.threshold,
+      xp_reward: rule.xp
+    };
+  },
+
+  async _applyWordReview(userId, wordId, correct) {
+    const w = await this.db.words.get(wordId);
+    if (!w || Number(w.user_id) !== Number(userId)) return { ok: false, promotion_candidate: null };
+    const newStreak = correct ? ((w.correct_streak || 0) + 1) : 0;
+    await this.db.words.update(wordId, {
+      review_count: (w.review_count || 0) + 1,
+      correct_count: (w.correct_count || 0) + (correct ? 1 : 0),
+      correct_streak: newStreak,
+      last_reviewed: new Date().toISOString()
+    });
+    const candidate = correct ? await this._buildPromotionCandidate({ ...w, correct_streak: newStreak }) : null;
+    return { ok: true, correct_streak: newStreak, promotion_candidate: candidate };
+  },
+
   // Główny wirtualny router API
   async route(method, url, data) {
     const urlObj = new URL(url, window.location.origin);
@@ -1579,7 +1620,7 @@ const DB = {
             promoted_at: new Date().toISOString()
           });
 
-          const updates = { status: newStatus, last_reviewed: new Date().toISOString() };
+          const updates = { status: newStatus, last_reviewed: new Date().toISOString(), correct_streak: 0 };
           if (newStatus === "ZNAM") {
             if (oldStatus !== "ZNAM") {
               updates.learned_at = new Date().toISOString();
@@ -1617,6 +1658,33 @@ const DB = {
           return { ok: true, xp: xpAward, total_xp: finalXp, level: finalLvl, milestone: ms };
         }
 
+        return { ok: true };
+      }
+
+      // 14b. GET /api/words/promotion-suggestions
+      if (method === "GET" && path === "/api/words/promotion-suggestions") {
+        const list = await this.db.words.where({ user_id: userId }).toArray();
+        const eligible = list.filter(w => {
+          const rule = this._PROMO_THRESHOLDS[w.status];
+          return rule && (w.correct_streak || 0) >= rule.threshold;
+        });
+        eligible.sort((a, b) => (b.correct_streak || 0) - (a.correct_streak || 0));
+        const out = [];
+        for (const w of eligible.slice(0, 20)) {
+          const c = await this._buildPromotionCandidate(w);
+          if (c) out.push(c);
+        }
+        return out;
+      }
+
+      // 14c. POST /api/words/:id/snooze-promotion
+      const wordSnoozeMatch = path.match(/^\/api\/words\/(\d+)\/snooze-promotion$/);
+      if (method === "POST" && wordSnoozeMatch) {
+        const wordId = parseInt(wordSnoozeMatch[1]);
+        const w = await this.db.words.get(wordId);
+        if (w && Number(w.user_id) === Number(userId)) {
+          await this.db.words.update(wordId, { correct_streak: 0 });
+        }
         return { ok: true };
       }
 
@@ -1921,16 +1989,7 @@ const DB = {
 
       // 25. POST /api/review_result
       if (method === "POST" && path === "/api/review_result") {
-        const { word_id, correct } = data;
-        const w = await this.db.words.get(word_id);
-        if (w) {
-          await this.db.words.update(word_id, {
-            review_count: (w.review_count || 0) + 1,
-            correct_count: (w.correct_count || 0) + (correct ? 1 : 0),
-            last_reviewed: new Date().toISOString()
-          });
-        }
-        return { ok: true };
+        return await this._applyWordReview(userId, data.word_id, !!data.correct);
       }
 
       // 26. GET /api/stats/vocab-chart
@@ -2112,7 +2171,16 @@ const DB = {
           await this.addUserXp(userId, xpGained);
         }
 
-        return { next_review: nextDateStr, interval, ef: Math.round(ef * 100) / 100 };
+        const reviewInfo = card.word_id
+          ? await this._applyWordReview(userId, card.word_id, quality >= 3)
+          : null;
+
+        return {
+          next_review: nextDateStr,
+          interval,
+          ef: Math.round(ef * 100) / 100,
+          promotion_candidate: reviewInfo ? reviewInfo.promotion_candidate : null
+        };
       }
 
       // 32.5 GET /api/weekly_challenges

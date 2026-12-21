@@ -4,10 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#0f0f1a">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Językowy AS">
 <title>Językowy AS</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="css/base.css">
@@ -25,7 +28,7 @@
 <div id="splash" class="splash">
   <div class="splash-logo">🃏</div>
   <h1 class="splash-title">Językowy AS</h1>
-  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.11.26 build-v36</span></p>
+  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.21 build-v38</span></p>
   <p class="splash-sub" style="margin-top:4px">Inteligentna nauka angielskiego</p>
   <div class="spinner" style="margin-top:16px"></div>
 </div>
@@ -44,7 +47,8 @@
       <button class="btn btn-primary" onclick="Auth.createAccount()">Utwórz konto</button>
       <button class="btn btn-outline" style="margin-top:6px" onclick="document.getElementById('newAccountForm').classList.add('hidden')">Anuluj</button>
     </div>
-    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.11.26 build-v36 (PWA)</strong></div>
+    <button id="pickerInstallBtn" class="btn btn-outline hidden" style="margin-top:14px;width:100%" onclick="window.installPWA && window.installPWA()">📲 Zainstaluj na telefonie</button>
+    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.21 build-v38 (PWA)</strong></div>
   </div>
 </div>
 
@@ -184,6 +188,9 @@
         <button class="home-quick-pill" onclick="UI.goTo('classify')">📖 Nowe słowa</button>
         <button class="home-quick-pill" onclick="Exercise.start('debate_it')">⚖️ Debata AI</button>
       </div>
+
+      <!-- Sugerowane awanse słów (po potwierdzeniu użytkownika) -->
+      <div id="homePromoSuggestions"></div>
 
       <!-- Misje Dzienne -->
       <div class="stats-section-card" id="homeQuestsSection">
@@ -745,10 +752,11 @@
       </div>
       
       <button class="btn btn-primary" onclick="UI.saveSettings()" style="width:100%;background:linear-gradient(135deg, var(--green), #06b6d4)">Zapisz ustawienia 💾</button>
+      <button id="settingsInstallBtn" class="btn btn-outline" onclick="window.installPWA && window.installPWA()" style="width:100%;margin-top:10px">📲 Zainstaluj aplikację na telefonie (PWA)</button>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center">
       <span>Ustawienia są zapisywane lokalnie w pamięci przeglądarki.</span>
-      <span style="font-weight:600;color:var(--green)">Wersja: 2026.11.27 build-v37</span>
+      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.21 build-v38</span>
     </div>
   </div>
 </div>
