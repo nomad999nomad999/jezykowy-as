@@ -673,7 +673,41 @@ const Classify = {
 /* ── Lists ── */
 const Lists = {
   currentStatus: 'NIE_ZNAM',
-  async load() { this.currentStatus = 'NIE_ZNAM'; await this.fetchAndRender(this.currentStatus); await this.loadCounts(); },
+  _syncActiveTab() {
+    const status = this.currentStatus || 'NIE_ZNAM';
+    document.querySelectorAll('#page-lists .tab').forEach(t => {
+      const oc = t.getAttribute('onclick') || '';
+      const isMatch = status === '__learned__'
+        ? oc.includes('showLearned')
+        : oc.includes(`'${status}'`);
+      t.classList.toggle('active', isMatch);
+    });
+  },
+  async load(preserveScroll = false) {
+    if (!this.currentStatus) this.currentStatus = 'NIE_ZNAM';
+    const winY = preserveScroll ? window.scrollY : 0;
+    const pageEl = document.getElementById('page-lists');
+    const pageTop = (preserveScroll && pageEl) ? pageEl.scrollTop : 0;
+
+    this._syncActiveTab();
+    const q = (document.getElementById('searchInput')?.value || '').trim();
+    if (q) {
+      await this.search(q);
+    } else if (this.currentStatus === '__learned__') {
+      const words = await API.get('/api/words/learned');
+      this.renderLearnedList(words);
+    } else {
+      await this.fetchAndRender(this.currentStatus);
+    }
+    await this.loadCounts();
+
+    if (preserveScroll) {
+      requestAnimationFrame(() => {
+        window.scrollTo(0, winY);
+        if (pageEl) pageEl.scrollTop = pageTop;
+      });
+    }
+  },
   async loadCounts() {
     try {
       const [stats, learned] = await Promise.all([
@@ -696,7 +730,7 @@ const Lists = {
     await this.loadCounts();
   },
   switch(btn, status) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#page-lists .tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
     this.currentStatus = status;
     document.getElementById('searchInput').value = '';
@@ -704,7 +738,7 @@ const Lists = {
     this.loadCounts();
   },
   async showLearned(btn) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#page-lists .tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
     this.currentStatus = '__learned__';
     document.getElementById('searchInput').value = '';
@@ -915,7 +949,7 @@ const WordModal = {
   async setStatus(status) {
     const res = await API.post(`/api/words/${this.wordId}/status`, { status });
     this.close();
-    Lists.load();
+    await Lists.load(true);
     // Pokaż XP popup jeśli był awans
     if (res && res.xp > 0) {
       const mult = res.multiplier > 1 ? ` 🔥×${res.multiplier}` : '';
@@ -933,7 +967,7 @@ const WordModal = {
     if (confirm(`Czy na pewno chcesz usunąć słowo "${this.word}" ze wszystkich swoich list? (Słowo wróci do puli nieznanych/nowych)`)) {
       await API.post(`/api/words/${this.wordId}/delete`);
       this.close();
-      Lists.load();
+      await Lists.load(true);
     }
   }
 };
