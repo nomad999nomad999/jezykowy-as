@@ -1,4 +1,4 @@
-const CACHE = 'eng-2026-11-26-v9';
+const CACHE = 'eng-2026-12-22-v24';
 const ASSETS = [
   './',
   'index.html',
@@ -17,8 +17,14 @@ const ASSETS = [
   'app.js',
   'manifest.json',
   'icon.png',
+  'icon-192.png',
+  'icon-512.png',
   'dexie.min.js',
+  'js/game-fx.js',
+  'js/adi-shop.js',
   'js/exercise-core.js',
+  'js/exercise-smartmix.js',
+  'js/exercise-reader.js',
   'js/exercise-basic.js',
   'js/exercise-supquiz.js',
   'js/exercise-srs.js',
@@ -30,13 +36,15 @@ const ASSETS = [
   'js/exercise-voicecoach.js',
   'js/exercise-translate.js',
   'js/exercise-debate.js',
-  'js/home.js'
+  'home.js'
 ];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE).then(cache =>
+      Promise.allSettled(ASSETS.map(url => cache.add(url)))
+    )
   );
 });
 
@@ -51,11 +59,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = e.request.url;
+  if (url.includes('/api/')) return;
 
   // Network First for HTML, CSS and JS — guarantees fresh updates always load
   if (url.includes('index.html') || url.endsWith('/') || url.includes('.css') || url.includes('.js') || url.includes('initial_progress.json')) {
     e.respondWith(
-      fetch(e.request).then(resp => {
+      fetch(e.request, { cache: 'no-store' }).then(resp => {
         if (resp.status === 200) {
           const cln = resp.clone();
           caches.open(CACHE).then(c => c.put(e.request, cln));

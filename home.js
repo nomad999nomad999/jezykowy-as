@@ -18,6 +18,13 @@ var COCA_LEVELS = window.COCA_LEVELS || [
   { words:3300, stage:'👑', rank:'Erudyta',           pct:'~99%',  power:'Pełna swoboda akademicka. Podcasty naukowe, debaty i niuanse polityczne.' },
 ];
 
+function getLocalIso(d = new Date()) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 var Home = window.Home || {
   _tutStep: 0,
   _levelsOpen: false,
@@ -35,14 +42,6 @@ var Home = window.Home || {
     const daysArr = [];
     const dayNames = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
     const today = new Date();
-    
-    const getLocalIso = (d) => {
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    };
-
     const todayIso = getLocalIso(today);
     const historyDays = new Set((historyData || []).filter(h => (h.xp || 0) > 0).map(h => h.day));
     const isTodayDone = historyDays.has(todayIso);
@@ -120,7 +119,7 @@ var Home = window.Home || {
       ? ['Adi jest ciekawy ile nauczysz się dzisiaj! 🃏','Dobry początek dnia — Adi śledzi Twój postęp!']
       : hour < 18
       ? ['Adi obserwuje Twój popołudniowy progres 📊','Popołudniowa sesja — Adi kibicuje Tobie!']
-      : ['Adi docenia wieczorną naukę — tak trzymaj! 🌙','Wieczorna sesja to niezły nawyk — Adi is pod wrażeniem!'];
+      : ['Adi docenia wieczorną naukę — tak trzymaj! 🌙','Wieczorna sesja to niezły nawyk — Adi jest pod wrażeniem!'];
     const adiMsg = adiMsgs[Math.floor(Math.random() * adiMsgs.length)];
     const adiEl = document.getElementById('adiHomeMsg');
     if (adiEl) adiEl.innerHTML = `🃏 <em>${adiMsg}</em>`;
@@ -134,7 +133,8 @@ var Home = window.Home || {
       // Refresh Header XP & Streak
       document.getElementById('xpDisplay').textContent = (stats.xp || 0) + ' XP';
       const streakBadge = document.getElementById('streakBadge');
-      if (streakBadge) streakBadge.textContent = '🔥 ' + (stats.streak?.current_streak || stats.streak || 0);
+      const streakVal = (stats.streak && typeof stats.streak === 'object') ? (stats.streak.current_streak ?? 0) : (stats.streak ?? 0);
+      if (streakBadge) streakBadge.textContent = '🔥 ' + streakVal;
 
       // Streak
       const strEl = document.getElementById('homeStreak');
@@ -177,8 +177,9 @@ var Home = window.Home || {
         const done = quests.filter(q => q.completed).length;
         const badge = document.getElementById('homeQuestsBadge');
         if (badge) badge.textContent = `${done}/${quests.length} ukończone`;
-        questsEl.innerHTML = quests.map(q => {
-          const pct = Math.min(100, Math.round(q.progress / q.target * 100));
+        questsEl.innerHTML = quests.map((q) => {
+          const rawPct = Math.min(100, Math.round(q.progress / q.target * 100));
+          const fillPct = Math.min(100, Math.max(q.progress > 0 ? 3 : 0, rawPct));
           const isDone = q.completed;
           return `<div class="quest-card ${isDone ? 'quest-done' : ''}" onclick="Home.handleQuestClick('${q.quest_type}')" style="cursor: pointer;" title="Kliknij, aby przejść do zadania">
             <div class="quest-top">
@@ -190,7 +191,7 @@ var Home = window.Home || {
               <div class="quest-xp">${isDone ? '✅' : ''}+${q.xp_reward} XP</div>
             </div>
             <div class="quest-bar-wrap">
-              <div class="quest-bar-fill" style="width:${pct}%"></div>
+              <div class="quest-bar-fill" style="width:${fillPct}%"></div>
             </div>
           </div>`;
         }).join('');
@@ -204,20 +205,21 @@ var Home = window.Home || {
       const wBadge = document.getElementById('homeWeeklyBadge');
       if (wRes && wRes.challenges && wEl) {
         if (wBadge) wBadge.textContent = `${wRes.days_left} d. do resetu`;
-        wEl.innerHTML = wRes.challenges.map(c => {
-          const pct = Math.min(100, Math.round((c.progress / c.target) * 100));
+        wEl.innerHTML = wRes.challenges.map((c) => {
+          const rawPct = Math.min(100, Math.round((c.progress / c.target) * 100));
+          const fillPct = Math.min(100, Math.max(c.progress > 0 ? 3 : 0, rawPct));
           const isDone = c.completed;
-          return `<div class="quest-card ${isDone ? 'quest-done' : ''}" style="border-left:3px solid var(--amber);margin-bottom:8px">
+          return `<div class="quest-card ${isDone ? 'quest-done' : ''}" style="border-left:3px solid #f59e0b;margin-bottom:8px">
             <div class="quest-top">
               <span class="quest-icon">${c.icon || '🏅'}</span>
               <div class="quest-info">
                 <div class="quest-desc" style="font-weight:600">${c.description}</div>
                 <div class="quest-prog-text">${c.progress}/${c.target}</div>
               </div>
-              <div class="quest-xp" style="color:var(--amber)">${isDone ? '✅ ' : ''}+${c.xp_reward} XP</div>
+              <div class="quest-xp" style="color:#f59e0b">${isDone ? '✅ ' : ''}+${c.xp_reward} XP</div>
             </div>
             <div class="quest-bar-wrap">
-              <div class="quest-bar-fill" style="width:${pct}%;background:linear-gradient(90deg, var(--amber), #a855f7)"></div>
+              <div class="quest-bar-fill" style="width:${fillPct}%;background:linear-gradient(90deg, #f59e0b, #a855f7)"></div>
             </div>
           </div>`;
         }).join('');
@@ -238,9 +240,12 @@ var Home = window.Home || {
           histEl.innerHTML = '<p style="text-align:center;color:var(--text3);font-size:13px">Brak danych — zrób pierwsze ćwiczenie dzisiaj!</p>';
         } else {
           const sorted = [...history].reverse();
-          const todayIso = new Date().toISOString().slice(0, 10);
+          const todayIso = getLocalIso(new Date());
           const todayEntry = history.find(h => h.day === todayIso);
-          if (todayXpEl) todayXpEl.textContent = `Dzisiaj: +${todayEntry ? todayEntry.xp || 0 : 0} XP`;
+          const todayXpVal = todayEntry ? (todayEntry.xp || 0) : 0;
+          this._todayXp = todayXpVal;
+          if (todayXpEl) todayXpEl.textContent = `Dzisiaj: +${todayXpVal} XP`;
+          this._updateDailyGoalBar(todayXpVal, typeof AdiShop !== 'undefined' ? AdiShop.state : null);
           
           const maxXp = Math.max(...sorted.map(h => h.xp || 1), 1);
           histEl.innerHTML = sorted.map(h => {
@@ -261,6 +266,7 @@ var Home = window.Home || {
 
     // Render COCA levels
     this.renderLevels(stats?.znam || 0);
+    await this.loadPromoSuggestions();
 
     // Vocab counts on home
     if (stats) {
@@ -322,39 +328,37 @@ var Home = window.Home || {
       if (el('spPower')) el('spPower').textContent = currentLvl.power;
       if (el('spNextMilestone')) el('spNextMilestone').textContent = milestoneText;
 
-      // Dynamic CTA Card logic
+      // Dynamic CTA Card: Trening Dnia (Smart Mix)
       const unclassifiedCount = Math.max(0, 3000 - total);
       this._srsCount = srsCount;
       this._unclassifiedCount = unclassifiedCount;
+      this._totalClassified = total;
 
       const macCard = el('mainActionCard');
       const macTitle = el('macTitle');
       const macSubtitle = el('macSubtitle');
       const macProgressInfo = el('macProgressInfo');
+      const quickSrsCount = el('homeQuickSrsCount');
+      if (quickSrsCount) quickSrsCount.textContent = srsCount > 0 ? `(${srsCount})` : '';
 
-      if (srsCount > 0) {
-        if (macTitle) macTitle.innerHTML = 'Czas na powtórki 🧠';
-        if (macSubtitle) macSubtitle.textContent = `Masz ${srsCount} słów do powtórzenia (algorytm SM-2)`;
-        if (macProgressInfo) macProgressInfo.textContent = 'KLIKNIJ, ABY ROZPOCZĄĆ POWTÓRKI';
-        if (macCard) {
-          macCard.style.background = 'linear-gradient(135deg, #6366f1, #a855f7)';
-          macCard.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.3)';
-        }
-      } else if (unclassifiedCount > 0) {
-        if (macTitle) macTitle.innerHTML = 'Poznaj nowe słowa 🚀';
-        if (macSubtitle) macSubtitle.textContent = `Sklasyfikuj kolejne z ${unclassifiedCount} nowych słów z bazy COCA`;
-        if (macProgressInfo) macProgressInfo.textContent = `Sklasyfikowano: ${Math.round((total / 3000) * 100)}% bazy`;
+      if (total < 5) {
+        if (macTitle) macTitle.innerHTML = 'Poznaj pierwsze słowa 🚀';
+        if (macSubtitle) macSubtitle.textContent = `Sklasyfikuj pierwsze 5 z ${unclassifiedCount} słów COCA, aby odblokować Trening Dnia`;
+        if (macProgressInfo) macProgressInfo.textContent = `Sklasyfikowano: ${total} / 3000`;
         if (macCard) {
           macCard.style.background = 'linear-gradient(135deg, #10b981, #06b6d4)';
           macCard.style.boxShadow = '0 8px 30px rgba(16, 185, 129, 0.3)';
         }
       } else {
-        if (macTitle) macTitle.innerHTML = 'Ćwicz dalej! 🏋️';
-        if (macSubtitle) macSubtitle.textContent = 'Wszystkie 3000 słów COCA sklasyfikowane! Utrwalaj wiedzę w grach.';
-        if (macProgressInfo) macProgressInfo.textContent = 'KLIKNIJ, ABY PRZEJŚĆ DO ĆWICZEŃ';
+        const srsPart = srsCount > 0 ? `${Math.min(3, srsCount)} powtórek SRS + ` : '';
+        if (macTitle) macTitle.innerHTML = '⚡ Trening Dnia (Smart Mix)';
+        if (macSubtitle) macSubtitle.textContent = `${srsPart}Szybki Quiz w 90 sekund • Bonus +15 XP za ukończenie`;
+        if (macProgressInfo) macProgressInfo.textContent = srsCount > 0
+          ? `KLIKNIJ, ABY ZROBIĆ MIX (${srsCount} SRS czeka)`
+          : `KLIKNIJ, ABY ROZPOCZĄĆ TRENING DNIA`;
         if (macCard) {
-          macCard.style.background = 'linear-gradient(135deg, #3b82f6, #1d4ed8)';
-          macCard.style.boxShadow = '0 8px 30px rgba(59, 130, 246, 0.3)';
+          macCard.style.background = 'linear-gradient(135deg, #6366f1, #ec4899)';
+          macCard.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.32)';
         }
       }
 
@@ -377,13 +381,28 @@ var Home = window.Home || {
       if (el('adiSatEmoji')) el('adiSatEmoji').textContent = satData.e;
       if (el('adiSatTitle')) el('adiSatTitle').textContent = satData.t;
       if (el('adiSatSub'))   el('adiSatSub').textContent   = satData.s;
+
+      if (typeof AdiShop !== 'undefined') {
+        AdiShop.refreshState().then(sh => {
+          const fc = el('homeShopFreezeCount');
+          const sc = el('homeShopShieldCount');
+          if (fc) fc.textContent = sh.streak_freezes || 0;
+          if (sc) sc.textContent = sh.combo_shields || 0;
+          this._updateDailyGoalBar(this._todayXp || 0, sh);
+        });
+      }
     }
 
-    // Tutorial for new users
+    // Tutorial for new users (skip if COCA onboarding modal is already open)
     try {
       const statsData = stats || await API.get('/api/stats');
-      if (!localStorage.getItem('tutorial_v1_done') && (statsData.total_classified || 0) < 5) {
-        setTimeout(() => this.showTutorial(), 800);
+      const cocaOnb = document.getElementById('cocaOnboarding');
+      const cocaVisible = cocaOnb && !cocaOnb.classList.contains('hidden');
+      if (!localStorage.getItem('tutorial_v1_done') && (statsData.total_classified || 0) < 5 && !cocaVisible) {
+        setTimeout(() => {
+          const stillHidden = !document.getElementById('cocaOnboarding') || document.getElementById('cocaOnboarding').classList.contains('hidden');
+          if (stillHidden) this.showTutorial();
+        }, 800);
       }
     } catch(e) {}
   },
@@ -453,12 +472,28 @@ var Home = window.Home || {
   },
 
   startNextAction() {
-    if (this._srsCount > 0) {
-      Exercise.start('srs');
-    } else if (this._unclassifiedCount > 0) {
+    if ((this._totalClassified || 0) < 5) {
       UI.goTo('classify');
     } else {
-      Exercise.start('super_quiz');
+      Exercise.start('smart_mix');
+    }
+  },
+
+  _updateDailyGoalBar(todayXp, shopState) {
+    const goal = typeof AdiShop !== 'undefined' ? AdiShop.getDailyGoal() : 100;
+    const pct = Math.min(100, Math.round((todayXp / goal) * 100));
+    const txt = document.getElementById('homeDailyGoalText');
+    const fill = document.getElementById('homeDailyGoalFill');
+    const chestBtn = document.getElementById('homeDailyChestBtn');
+    if (txt) txt.textContent = `${todayXp} / ${goal} XP (${pct}%)`;
+    if (fill) fill.style.width = pct + '%';
+    if (chestBtn) {
+      const claimed = shopState && shopState.chest_claimed_today;
+      if (todayXp >= goal && !claimed) {
+        chestBtn.classList.remove('hidden');
+      } else {
+        chestBtn.classList.add('hidden');
+      }
     }
   },
 
@@ -483,10 +518,27 @@ var Home = window.Home || {
       case 'hands_free':
       case 'rpg_adventure':
       case 'dialogue':
+      case 'voice_coach':
+      case 'sentence_translation':
+      case 'debate_it':
+      case 'smart_mix':
         Exercise.start(questType);
         break;
       default:
         UI.goTo('exercises');
+    }
+  },
+
+  async loadPromoSuggestions() {
+    const slot = document.getElementById('homePromoSuggestions');
+    if (!slot || typeof Exercise === 'undefined' || !Exercise.renderPromoSuggestionsHtml) return;
+    try {
+      const list = await API.get('/api/words/promotion-suggestions');
+      slot.innerHTML = Array.isArray(list) && list.length
+        ? Exercise.renderPromoSuggestionsHtml(list, 'home')
+        : '';
+    } catch (_) {
+      slot.innerHTML = '';
     }
   },
 

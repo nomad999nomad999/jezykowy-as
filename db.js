@@ -3,8 +3,9 @@
  * Nadpisuje obiekt API, aby wszystkie żądania były obsługiwane lokalnie.
  */
 
-const SUPABASE_URL = "https://zsrcngqalsrmrvorozyd.supabase.co";
-const SUPABASE_KEY = "sb_publishable_8hx2csT7Vz9Vv6bHFhH2NQ_iFOlFv7E";
+// Nieaktywny projekt Supabase wyłączony, by nie generować błędów DNS w trybie lokalnym
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
 
 // Pomocnicze funkcje do bezpośredniego pobierania z API Gemini w przeglądarce
 const _CLIENT_SENTENCE_CACHE = new Map();
@@ -48,28 +49,20 @@ function getSmartFallbackSentenceJS(word, translation) {
   const hash = Array.from(w).reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const frames = [
     {
-      sentence: `Her professional approach to ${w} made a great impression on the team.`,
-      sentence_pl: `Jej profesjonalne podejście do kwestii (${cleanTr}) zrobiło świetne wrażenie na zespole.`
+      sentence: `Try to build your own short sentence with "${w}".`,
+      sentence_pl: `Spróbuj ułożyć własne krótkie zdanie ze słowem "${w}" (${cleanTr}).`
     },
     {
-      sentence: `They discussed the impact of ${w} during their morning meeting.`,
-      sentence_pl: `Omówili wpływ zagadnienia (${cleanTr}) podczas porannego spotkania.`
+      sentence: `Remember that "${w}" translates to "${cleanTr}" in Polish.`,
+      sentence_pl: `Pamiętaj, że "${w}" oznacza po polsku "${cleanTr}".`
     },
     {
-      sentence: `It is important to pay attention to ${w} in daily life.`,
-      sentence_pl: `Ważne jest, aby zwracać uwagę na (${cleanTr}) w codziennym życiu.`
+      sentence: `You will often hear the word "${w}" in everyday English.`,
+      sentence_pl: `Często usłyszysz słowo "${w}" (${cleanTr}) w codziennym angielskim.`
     },
     {
-      sentence: `Having a clear understanding of ${w} leads to better results.`,
-      sentence_pl: `Jasne zrozumienie słowa/zagadnienia (${cleanTr}) prowadzi do lepszych wyników.`
-    },
-    {
-      sentence: `She demonstrated a great example of ${w} during the presentation.`,
-      sentence_pl: `Zaprezentowała świetny przykład (${cleanTr}) podczas prezentacji.`
-    },
-    {
-      sentence: `We should focus on ${w} to achieve the best outcome.`,
-      sentence_pl: `Powinniśmy skupić się na (${cleanTr}), aby osiągnąć najlepszy rezultat.`
+      sentence: `Repeat "${w}" aloud to remember that it means "${cleanTr}".`,
+      sentence_pl: `Powtórz głośno "${w}", aby zapamiętać znaczenie "${cleanTr}".`
     }
   ];
 
@@ -107,18 +100,7 @@ Respond ONLY with valid JSON, no markdown, no extra text.
 Example: {"sentence": "She had no doubt about her decision.", "sentence_pl": "Nie miała wątpliwości co do swojej decyzji.", "tip": "Doubt = wątpliwość, jak 'dubbing' – coś niepewnego"}`;
 
   // Try models in order, with retry on 429 (rate limit)
-  const models = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-8b"];
-  let lastError = null;
-
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -182,7 +164,7 @@ Generate a JSON:
 Respond ONLY with valid JSON, no markdown.
 Example: {"sentence": "She had no doubt about her decision.", "translation_pl": "Nie miała wątpliwości co do swojej decyzji."}`;
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -237,7 +219,7 @@ Generate a fill-in-the-blank exercise. JSON response with:
 Respond ONLY with valid JSON, no markdown.
 Example: {"sentence": "I have no _____ about his honesty.", "answer": "doubt", "hint": "d____", "sentence_pl": "Nie mam żadnych wątpliwości co do jego uczciwości."}`;
 
-  const models = ["gemini-1.5-flash", "gemini-2.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -343,7 +325,7 @@ Rules:
 - Questions answerable ONLY from the fact text
 - Explanations in Polish`;
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -441,7 +423,7 @@ Expected JSON Structure:
   ]
 }`;
 
-  const models = ["gemini-2.5-flash", "gemini-1.5-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
   for (const model of models) {
@@ -571,51 +553,56 @@ const DB = {
     }
 
     // B. Automatyczne przywracanie/synchro brakujących kont z initial_progress.json
+    // 2. Jednorazowe wczytanie initial_progress.json (oszczędza ~931 KB na każdym odświeżeniu)
     try {
-      const resProg = await fetch("initial_progress.json");
-      if (resProg.ok) {
-        const profiles = await resProg.json();
-        for (const [userIdStr, data] of Object.entries(profiles)) {
-          const uid = parseInt(userIdStr);
-          if (!data.user) continue;
+      const existingUserCount = await this.db.users.count();
+      const progSyncKey = "initial_progress_synced_v36";
+      if (existingUserCount === 0 || localStorage.getItem(progSyncKey) !== "1") {
+        const resProg = await fetch("initial_progress.json");
+        if (resProg.ok) {
+          const profiles = await resProg.json();
+          for (const [userIdStr, data] of Object.entries(profiles)) {
+            const uid = parseInt(userIdStr);
+            if (!data.user) continue;
 
-          const localExists = await this.db.users.get(uid);
-          if (!localExists) {
-            console.log(`Brakujące konto w IndexedDB: ${data.user.username} (ID: ${uid}). Przywracanie postępów...`);
-            await this.importUserProfile(uid, data);
-          } else {
-            if (data.user.xp && data.user.xp > (localExists.xp || 0)) {
-              console.log(`Aktualizacja XP dla ${data.user.username} (ID: ${uid}): ${localExists.xp} -> ${data.user.xp}`);
-              await this.db.users.update(uid, { xp: data.user.xp, level: data.user.level || localExists.level });
-              if (parseInt(localStorage.getItem("uid")) === uid) {
-                localStorage.setItem("uxp", data.user.xp);
+            const localExists = await this.db.users.get(uid);
+            if (!localExists) {
+              console.log(`Brakujące konto w IndexedDB: ${data.user.username} (ID: ${uid}). Przywracanie postępów...`);
+              await this.importUserProfile(uid, data);
+            } else {
+              if (data.user.xp && data.user.xp > (localExists.xp || 0)) {
+                console.log(`Aktualizacja XP dla ${data.user.username} (ID: ${uid}): ${localExists.xp} -> ${data.user.xp}`);
+                await this.db.users.update(uid, { xp: data.user.xp, level: data.user.level || localExists.level });
+                if (parseInt(localStorage.getItem("uid")) === uid) {
+                  localStorage.setItem("uxp", data.user.xp);
+                }
               }
-            }
-            // Sync missing achievements from initial_progress.json
-            if (data.achievements && data.achievements.length > 0) {
-              const localAch = new Set(
-                (await this.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id)
-              );
-              const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
-              if (toAdd.length > 0) {
-                console.log(`Przywracanie ${toAdd.length} osiągnięć dla ${data.user.username}:`, toAdd.map(a => a.badge_id));
-                await this.db.achievements.bulkAdd(toAdd.map(a => ({
-                  user_id: uid,
-                  badge_id: a.badge_id,
-                  earned_at: a.earned_at || new Date().toISOString()
-                })));
+              if (data.achievements && data.achievements.length > 0) {
+                const localAch = new Set(
+                  (await this.db.achievements.where({ user_id: uid }).toArray()).map(a => a.badge_id)
+                );
+                const toAdd = data.achievements.filter(a => !localAch.has(a.badge_id));
+                if (toAdd.length > 0) {
+                  console.log(`Przywracanie ${toAdd.length} osiągnięć dla ${data.user.username}:`, toAdd.map(a => a.badge_id));
+                  await this.db.achievements.bulkAdd(toAdd.map(a => ({
+                    user_id: uid,
+                    badge_id: a.badge_id,
+                    earned_at: a.earned_at || new Date().toISOString()
+                  })));
+                }
               }
             }
           }
-        }
 
-        if (!localStorage.getItem("uid")) {
-          const firstId = Object.keys(profiles)[0];
-          if (firstId) {
-            localStorage.setItem("uid", firstId);
-            localStorage.setItem("uname", profiles[firstId].user.username);
-            localStorage.setItem("uxp", profiles[firstId].user.xp || 0);
+          if (!localStorage.getItem("uid")) {
+            const firstId = Object.keys(profiles)[0];
+            if (firstId) {
+              localStorage.setItem("uid", firstId);
+              localStorage.setItem("uname", profiles[firstId].user.username);
+              localStorage.setItem("uxp", profiles[firstId].user.xp || 0);
+            }
           }
+          localStorage.setItem(progSyncKey, "1");
         }
       }
     } catch (err) {
@@ -784,60 +771,33 @@ const DB = {
     if (existing.length === 0) {
       const seed = this.getStringSeed(todayStr + String(userId));
 
-      // ── 1. Sklasyfikuj nowe słowa (losowy wariant) ────────────────────────────────────────────
+      // ── 1. Sklasyfikuj nowe słowa (losowy wariant) ──────────────────────────────
       const classifyVariants = [
-        { type: "classify", desc: "Sklasyfikuj 15 nowych słów",  target: 15,  xp: 40,  icon: "🔍" },
-        { type: "classify", desc: "Sklasyfikuj 30 nowych słów",  target: 30,  xp: 75,  icon: "🔍" },
+        { type: "classify", desc: "Sklasyfikuj 15 nowych słów",  target: 15,  xp: 20,  icon: "🔍" },
+        { type: "classify", desc: "Sklasyfikuj 30 nowych słów",  target: 30,  xp: 35,  icon: "🔍" },
       ];
       const classifyQuest = classifyVariants[seed % classifyVariants.length];
 
-      // ── 2. Misja sesji (zawsze obecna) ─────────────────────────────────────────────────────
-      const sessionQuest = { type: "session", desc: "Ukończ 2 dowolne ćwiczenia", target: 2, xp: 70, icon: "🏋️" };
+      // ── 2. Misja sesji (zawsze obecna) ─────────────────────────────────────────
+      const sessionQuest = { type: "session", desc: "Ukończ 2 dowolne ćwiczenia", target: 2, xp: 30, icon: "🏋️" };
 
-      // ── 3. Super-Quiz — zawsze jeden z 3 rotacyjnych slotów (gwarantowany) ──────
-      const superQuizVariants = [
-        { type: "super_quiz", desc: "Ukończ Super-Quiz",                  target: 1, xp: 80,  icon: "🏆" },
-        { type: "super_quiz", desc: "Ukończ 2 rundy Super-Quizu",         target: 2, xp: 140, icon: "🏆" },
-      ];
-      const superQuizQuest = superQuizVariants[seed % superQuizVariants.length];
-
-      // ── 4. Pula rotacyjna (2 misje z poniższej listy) ──────────────────────────────
+      // ── 3. Pula rotacyjna (2 misje z poniższej listy -> łącznie 4 przejrzyste misje) ──
       const rotationPool = [
-        // Ciekawostka Dnia
-        { type: "daily_fact",          desc: "Ukończ Ciekawostkę Dnia",                         target: 1, xp: 70,  icon: "🧪" },
-        { type: "daily_fact",          desc: "Ukończ 2 Ciekawostki Dnia",                        target: 2, xp: 120, icon: "🧪" },
-        // Tłumaczenie zdań
-        { type: "sentence_translation", desc: "Przetłumacz 3 zdania",                            target: 3, xp: 90,  icon: "🗣️" },
-        { type: "sentence_translation", desc: "Przetłumacz 5 zdań",                              target: 5, xp: 130, icon: "🗣️" },
-        // Speed Round
-        { type: "speed_round",         desc: "Ukończ Speed Round",                               target: 1, xp: 65,  icon: "⚡" },
-        { type: "speed_round",         desc: "Zdobadź 10 pkt w Speed Round",                     target: 10, xp: 100, icon: "⚡" },
-        // Dopasuj pary
-        { type: "match_pairs",         desc: "Ukończ Dopasuj Pary",                              target: 1, xp: 55,  icon: "🔗" },
-        // SRS
-        { type: "srs",                 desc: "Ukończ powtórkę SRS",                              target: 1, xp: 65,  icon: "🧠" },
-        { type: "srs",                 desc: "Ukończ 3 powtórki SRS",                            target: 3, xp: 110, icon: "🧠" },
-        // Test pisowni
-        { type: "fill_blank",          desc: "Ukończ Test Pisowni",                              target: 1, xp: 65,  icon: "✍️" },
-        // Promowanie słów
-        { type: "promote_words",       desc: "Przenieś 3 słowa do listy \"Poznałem\"",           target: 3, xp: 100, icon: "🎓" },
-        { type: "promote_words",       desc: "Przenieś 5 słów do listy \"Poznałem\"",            target: 5, xp: 150, icon: "🎓" },
-        // Szybkie wyzwanie
-        { type: "quick_challenge",     desc: "Ukończ Szybkie Wyzwanie",                          target: 1, xp: 60,  icon: "⏱️" },
-        // Budowanie zdań
-        { type: "sentence_builder",    desc: "Ukończ Budowanie Zdań",                            target: 1, xp: 60,  icon: "🔤" },
-        // Audionaukę
-        { type: "hands_free",          desc: "Ukończ Audionaukę",                                target: 1, xp: 50,  icon: "🎧" },
-        // Combo Trio — ukończ 3 różne ćwiczenia w jednej sesji
-        { type: "combo_trio",          desc: "Ukończ Speed Round, Match Pairs i Super-Quiz",     target: 3, xp: 120, icon: "🎯" },
-        // Flashcards
-        { type: "flashcards",          desc: "Przejrzyj 20 fiszek",                              target: 20, xp: 60,  icon: "🃏" },
-        { type: "flashcards",          desc: "Przejrzyj 50 fiszek",                              target: 50, xp: 120, icon: "🃏" },
-        // Wymowa / Trener wymowy
-        { type: "pronunciation",       desc: "Ukończ Trening Wymowy",                            target: 1, xp: 75,  icon: "🎤" },
-        // Seria XP — zdobadź XP w ciągu dnia
-        { type: "daily_xp",            desc: "Zdobadź 100 XP dziś",                              target: 100, xp: 80, icon: "⭐" },
-        { type: "daily_xp",            desc: "Zdobadź 200 XP dziś",                              target: 200, xp: 150, icon: "🌟" },
+        { type: "super_quiz",          desc: "Ukończ Super-Quiz",                      target: 1,  xp: 30, icon: "🏆" },
+        { type: "daily_fact",          desc: "Ukończ Ciekawostkę Dnia",                target: 1,  xp: 25, icon: "🧪" },
+        { type: "sentence_translation",desc: "Przetłumacz 3 zdania",                   target: 3,  xp: 35, icon: "🗣️" },
+        { type: "speed_round",         desc: "Ukończ Speed Round",                     target: 1,  xp: 25, icon: "⚡" },
+        { type: "speed_round",         desc: "Zdobądź 10 pkt w Speed Round",           target: 10, xp: 35, icon: "⚡" },
+        { type: "match_pairs",         desc: "Ukończ Dopasuj Pary",                    target: 1,  xp: 20, icon: "🔗" },
+        { type: "srs",                 desc: "Ukończ powtórkę SRS",                    target: 1,  xp: 25, icon: "🧠" },
+        { type: "fill_blank",          desc: "Ukończ Test Pisowni",                    target: 1,  xp: 25, icon: "✍️" },
+        { type: "promote_words",       desc: "Przenieś 3 słowa do listy \"Poznałem\"", target: 3,  xp: 45, icon: "🎓" },
+        { type: "quick_challenge",     desc: "Ukończ Szybkie Wyzwanie",                target: 1,  xp: 25, icon: "⏱️" },
+        { type: "sentence_builder",    desc: "Ukończ Budowanie Zdań",                  target: 1,  xp: 25, icon: "🔤" },
+        { type: "hands_free",          desc: "Ukończ Audionaukę",                      target: 1,  xp: 20, icon: "🎧" },
+        { type: "smart_mix",           desc: "Ukończ Trening Dnia (Smart Mix)",        target: 1,  xp: 35, icon: "⚡" },
+        { type: "voice_coach",         desc: "Ukończ Trening Wymowy",                  target: 1,  xp: 30, icon: "🎙️" },
+        { type: "daily_xp",            desc: "Zdobądź 80 XP dzisiaj",                  target: 80, xp: 35, icon: "⭐" },
       ];
 
       // Przetasuj pulę rotacyjną używając seeda (LCG)
@@ -849,11 +809,11 @@ const DB = {
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
       }
 
-      // Sloty: [classify, session, super_quiz, rotacja1, rotacja2, rotacja3, rotacja4]
-      const chosen = [classifyQuest, sessionQuest, superQuizQuest];
-      const usedTypes = new Set(["classify", "session", "super_quiz"]);
+      // Sloty: [classify, session, rotacja1, rotacja2] = 4 misje dziennie
+      const chosen = [classifyQuest, sessionQuest];
+      const usedTypes = new Set(["classify", "session"]);
       for (const q of shuffled) {
-        if (chosen.length >= 7) break;
+        if (chosen.length >= 4) break;
         if (!usedTypes.has(q.type)) {
           usedTypes.add(q.type);
           chosen.push(q);
@@ -900,9 +860,9 @@ const DB = {
     }
     if (existing.length === 0) {
       const defaultWeekly = [
-        { quest_type: "classify_weekly", description: "Sklasyfikuj 60 nowych słów w tym tygodniu", target: 60, icon: "🔍", xp_reward: 250 },
-        { quest_type: "session_weekly",  description: "Ukończ 10 dowolnych ćwiczeń w tym tygodniu", target: 10, icon: "🏋️", xp_reward: 300 },
-        { quest_type: "xp_weekly",       description: "Zdobądź 600 XP w tym tygodniu",             target: 600, icon: "⭐", xp_reward: 450 }
+        { quest_type: "classify_weekly", description: "Sklasyfikuj 60 nowych słów w tym tygodniu", target: 60, icon: "🔍", xp_reward: 100 },
+        { quest_type: "session_weekly",  description: "Ukończ 10 dowolnych ćwiczeń w tym tygodniu", target: 10, icon: "🏋️", xp_reward: 120 },
+        { quest_type: "xp_weekly",       description: "Zdobądź 400 XP w tym tygodniu",             target: 400, icon: "⭐", xp_reward: 180 }
       ];
       for (const q of defaultWeekly) {
         await this.db.weekly_challenges.add({
@@ -1174,7 +1134,16 @@ const DB = {
     let current = streakRow.current_streak;
     if (diffDays === 1) {
       current += 1;
-    } else if (diffDays > 1) {
+    } else if (diffDays === 2) {
+      const inv = this._getLocalInventory(userId);
+      if ((inv.streak_freezes || 0) > 0) {
+        inv.streak_freezes -= 1;
+        this._saveLocalInventory(userId, inv);
+        current += 1;
+      } else {
+        current = 1;
+      }
+    } else if (diffDays > 2) {
       current = 1;
     }
 
@@ -1188,6 +1157,24 @@ const DB = {
     };
     await this.db.streak.put(updated);
     return updated;
+  },
+
+  _localIso(d = new Date()) {
+    const dt = (d instanceof Date) ? d : new Date(d);
+    if (isNaN(dt.getTime())) return '';
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  },
+
+  _getLocalInventory(userId) {
+    try {
+      const raw = localStorage.getItem(`shop_inv_${userId}`);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { streak_freezes: 0, combo_shields: 0, pro_unlocked: false, last_chest_date: null };
+  },
+
+  _saveLocalInventory(userId, inv) {
+    try { localStorage.setItem(`shop_inv_${userId}`, JSON.stringify(inv)); } catch (_) {}
   },
 
   // Spaced Repetition Algorithm SM-2 helper
@@ -1245,6 +1232,47 @@ const DB = {
         await this.db.srs_cards.delete(c.id);
       }
     }
+  },
+
+  _PROMO_THRESHOLDS: {
+    NIE_ZNAM: { to: "TROCHE", threshold: 4, xp: 10 },
+    TROCHE: { to: "ZNAM", threshold: 6, xp: 20 }
+  },
+
+  async _buildPromotionCandidate(w) {
+    if (!w) return null;
+    const rule = this._PROMO_THRESHOLDS[w.status];
+    const streak = w.correct_streak || 0;
+    if (!rule || streak < rule.threshold) return null;
+    let tr = w.translation || "";
+    if (!tr && w.word) {
+      const coca = await this.db.coca_words.where("word").equals(w.word).first();
+      if (coca && coca.translation) tr = coca.translation;
+    }
+    return {
+      word_id: w.id,
+      word: w.word,
+      translation: tr,
+      from_status: w.status,
+      to_status: rule.to,
+      correct_streak: streak,
+      threshold: rule.threshold,
+      xp_reward: rule.xp
+    };
+  },
+
+  async _applyWordReview(userId, wordId, correct) {
+    const w = await this.db.words.get(wordId);
+    if (!w || Number(w.user_id) !== Number(userId)) return { ok: false, promotion_candidate: null };
+    const newStreak = correct ? ((w.correct_streak || 0) + 1) : 0;
+    await this.db.words.update(wordId, {
+      review_count: (w.review_count || 0) + 1,
+      correct_count: (w.correct_count || 0) + (correct ? 1 : 0),
+      correct_streak: newStreak,
+      last_reviewed: new Date().toISOString()
+    });
+    const candidate = correct ? await this._buildPromotionCandidate({ ...w, correct_streak: newStreak }) : null;
+    return { ok: true, correct_streak: newStreak, promotion_candidate: candidate };
   },
 
   // Główny wirtualny router API
@@ -1388,8 +1416,12 @@ const DB = {
         }
         
         const users = await this.db.users.toArray();
-        users.sort((a,b) => (b.xp || 0) - (a.xp || 0));
-        return users;
+        const enriched = await Promise.all(users.map(async u => {
+          const znamCount = await this.db.words.where({ user_id: u.id, status: "ZNAM" }).count();
+          return { ...u, znam_count: znamCount };
+        }));
+        enriched.sort((a,b) => (b.xp || 0) - (a.xp || 0));
+        return enriched;
       }
 
       // 6. GET /api/stats/review
@@ -1434,12 +1466,12 @@ const DB = {
         for (let i = days - 1; i >= 0; i--) {
           const d = new Date(now);
           d.setDate(now.getDate() - i);
-          const dStr = d.toISOString().slice(0, 10);
+          const dStr = this._localIso(d);
           historyMap[dStr] = { day: dStr, total: 0, correct: 0, xp: 0 };
         }
 
         for (const s of sessions) {
-          const day = s.session_date ? s.session_date.slice(0, 10) : "";
+          const day = s.session_date ? this._localIso(s.session_date) : "";
           if (historyMap[day]) {
             historyMap[day].total += s.words_practiced || 0;
             historyMap[day].correct += s.correct || 0;
@@ -1456,6 +1488,7 @@ const DB = {
         const grouped = {};
         for (const s of sessions) {
           const type = s.exercise_type;
+          if (!type || type === "quest_reward" || type === "weekly_challenge_reward") continue;
           if (!grouped[type]) {
             grouped[type] = { exercise_type: type, sessions: 0, total_words: 0, total_correct: 0 };
           }
@@ -1464,13 +1497,22 @@ const DB = {
           grouped[type].total_correct += s.correct;
         }
 
-        return Object.values(grouped).map(g => ({
-          exercise_type: g.exercise_type,
-          sessions: g.sessions,
-          total_words: g.total_words,
-          total_correct: g.total_correct,
-          accuracy: g.total_words > 0 ? Math.round((g.total_correct / g.total_words) * 100) : 0
-        }));
+        return Object.values(grouped).map(g => {
+          let acc = 0;
+          if (g.total_words > 0) {
+            const isScore100 = ['debate_it', 'dialogue', 'sentence_translation'].includes(g.exercise_type) || g.total_correct > g.total_words;
+            acc = isScore100
+              ? Math.min(100, Math.round(g.total_correct / g.total_words))
+              : Math.min(100, Math.round((g.total_correct / g.total_words) * 100));
+          }
+          return {
+            exercise_type: g.exercise_type,
+            sessions: g.sessions,
+            total_words: g.total_words,
+            total_correct: g.total_correct,
+            accuracy: acc
+          };
+        });
       }
 
       // 10. GET /api/stats/promotions
@@ -1552,7 +1594,7 @@ const DB = {
             promoted_at: new Date().toISOString()
           });
 
-          const updates = { status: newStatus, last_reviewed: new Date().toISOString() };
+          const updates = { status: newStatus, last_reviewed: new Date().toISOString(), correct_streak: 0 };
           if (newStatus === "ZNAM") {
             if (oldStatus !== "ZNAM") {
               updates.learned_at = new Date().toISOString();
@@ -1565,9 +1607,9 @@ const DB = {
           await this.db.words.update(wordId, updates);
 
           let xpAward = 0;
-          if (oldStatus === "NIE_ZNAM" && newStatus === "TROCHE") xpAward = 15;
-          else if (oldStatus === "TROCHE" && newStatus === "ZNAM") xpAward = 30;
-          else if (oldStatus === "NIE_ZNAM" && newStatus === "ZNAM") xpAward = 25;
+          if (oldStatus === "NIE_ZNAM" && newStatus === "TROCHE") xpAward = 10;
+          else if (oldStatus === "TROCHE" && newStatus === "ZNAM") xpAward = 20;
+          else if (oldStatus === "NIE_ZNAM" && newStatus === "ZNAM") xpAward = 15;
 
           let resXp = { xp: 0, level: "Beginner" };
           if (xpAward > 0) {
@@ -1576,7 +1618,7 @@ const DB = {
 
           const totalLearned = await this.db.words.where({ user_id: userId, status: "ZNAM" }).count();
           const milestones = [10, 25, 50, 100, 200, 500, 1000];
-          const bonuses = { 10: 500, 25: 1500, 50: 3000, 100: 7500, 200: 15000, 500: 50000, 1000: 100000 };
+          const bonuses = { 10: 50, 25: 100, 50: 150, 100: 250, 200: 400, 500: 750, 1000: 1500 };
           let ms = null;
           if (milestones.includes(totalLearned) && newStatus === "ZNAM") {
             const bonus = bonuses[totalLearned];
@@ -1590,6 +1632,33 @@ const DB = {
           return { ok: true, xp: xpAward, total_xp: finalXp, level: finalLvl, milestone: ms };
         }
 
+        return { ok: true };
+      }
+
+      // 14b. GET /api/words/promotion-suggestions
+      if (method === "GET" && path === "/api/words/promotion-suggestions") {
+        const list = await this.db.words.where({ user_id: userId }).toArray();
+        const eligible = list.filter(w => {
+          const rule = this._PROMO_THRESHOLDS[w.status];
+          return rule && (w.correct_streak || 0) >= rule.threshold;
+        });
+        eligible.sort((a, b) => (b.correct_streak || 0) - (a.correct_streak || 0));
+        const out = [];
+        for (const w of eligible.slice(0, 20)) {
+          const c = await this._buildPromotionCandidate(w);
+          if (c) out.push(c);
+        }
+        return out;
+      }
+
+      // 14c. POST /api/words/:id/snooze-promotion
+      const wordSnoozeMatch = path.match(/^\/api\/words\/(\d+)\/snooze-promotion$/);
+      if (method === "POST" && wordSnoozeMatch) {
+        const wordId = parseInt(wordSnoozeMatch[1]);
+        const w = await this.db.words.get(wordId);
+        if (w && Number(w.user_id) === Number(userId)) {
+          await this.db.words.update(wordId, { correct_streak: 0 });
+        }
         return { ok: true };
       }
 
@@ -1649,14 +1718,14 @@ const DB = {
         }
 
         const qDone = await this.updateQuestProgress(userId, "classify", 1);
-        const resXp = await this.addUserXp(userId, 2);
+        const resXp = await this.addUserXp(userId, 1);
         const bEarned = await this.checkAndAwardBadges(userId);
         const uFinal = await this.db.users.get(userId);
         const finalXp = uFinal ? uFinal.xp : resXp.xp;
 
         // Aktualizuj wyzwania tygodniowe
         const wDone1 = await this.updateWeeklyChallengeProgress(userId, 'classify_weekly', 1);
-        const wDone2 = await this.updateWeeklyChallengeProgress(userId, 'xp_weekly', 2);
+        const wDone2 = await this.updateWeeklyChallengeProgress(userId, 'xp_weekly', 1);
         const weeklyDone = [...wDone1, ...wDone2];
 
         const countClassified = await this.db.words.where({ user_id: userId }).count();
@@ -1667,7 +1736,7 @@ const DB = {
 
         return {
           ok: true,
-          xp: 3,
+          xp: 1,
           total_xp: finalXp,
           milestone,
           quests_done: qDone.map(q => ({ icon: q.icon, desc: q.desc, xp: q.xp })),
@@ -1803,19 +1872,17 @@ const DB = {
       if (method === "POST" && path === "/api/session") {
         const { type, words, correct, duration } = data;
         let rate = 3;
-        if (type === "multiple_choice") rate = 4;
-        else if (type === "fill_blank") rate = 6;
-        else if (type === "match_pairs") rate = 4;
-        else if (type === "speed_round") rate = 5;
-        else if (type === "audio_quiz") rate = 5;
-        else if (type === "hands_free") rate = 2;
-        else if (type === "quick_challenge") rate = 5;
-        else if (type === "srs") rate = 4; // SRS: per-card XP ~3-5, average 4
+        if (type === "flashcards" || type === "hands_free") rate = 2;
+        else if (type === "fill_blank" || type === "smart_mix") rate = 4;
+        else if (type === "context") rate = 5;
+        else if (type === "reader") rate = 10;
+        else if (type === "srs") rate = 2;
 
         // If frontend passes xp_earned directly (e.g. SRS accumulated), use it
+        const comboBonus = Math.min(15, Math.max(0, parseInt(data.combo_bonus) || 0));
         let xpEarned = (data.xp_earned !== undefined && data.xp_earned !== null)
-          ? data.xp_earned
-          : correct * rate;
+          ? Number(data.xp_earned) + comboBonus
+          : correct * rate + comboBonus;
 
         await this.db.sessions.add({
           user_id: userId,
@@ -1827,8 +1894,10 @@ const DB = {
           xp_earned: xpEarned
         });
 
+        // SRS dodaje XP per karta bezpośrednio w /api/srs/result — nie dubluj przy zamknięciu sesji
+        const skipXp = (type === "srs");
         let resXp = { xp: 0, level: "Beginner" };
-        if (xpEarned > 0) {
+        if (!skipXp && xpEarned > 0) {
           resXp = await this.addUserXp(userId, xpEarned);
         } else {
           const u = await this.db.users.get(userId);
@@ -1836,21 +1905,29 @@ const DB = {
         }
 
         const streak = await this.updateStreak(userId);
-        const qDone1 = await this.updateQuestProgress(userId, "session", 1);
-        let qAmt = 1;
-        if (type === "speed_round") {
-          qAmt = Math.max(1, correct !== undefined ? correct : (data.score || 0));
-        }
-        const qDone2 = await this.updateQuestProgress(userId, type, qAmt);
-        let qDone = [...qDone1, ...qDone2];
-        if (type === "flashcards" && words > 0) {
-          const qDone3 = await this.updateQuestProgress(userId, "flashcards", words);
-          qDone = [...qDone, ...qDone3];
-        }
-        // sentence_translation: track individual sentences count (data.sentences_count)
-        if (type === "sentence_translation" && data.sentences_count > 0) {
-          const qSent = await this.updateQuestProgress(userId, "sentence_translation", data.sentences_count - 1);
-          qDone = [...qDone, ...qSent];
+        const isCompleted = data.completed !== false;
+        let qDone = [];
+        if (isCompleted) {
+          const qDone1 = await this.updateQuestProgress(userId, "session", 1);
+          let qAmt = 1;
+          if (type === "speed_round") {
+            qAmt = Math.max(1, correct !== undefined ? correct : (data.score || 0));
+          }
+          const qDone2 = await this.updateQuestProgress(userId, type, qAmt);
+          qDone = [...qDone1, ...qDone2];
+          if (type === "flashcards" && words > 0) {
+            const qDone3 = await this.updateQuestProgress(userId, "flashcards", words);
+            qDone = [...qDone, ...qDone3];
+          }
+          if (type === "smart_mix" && (data.srs_done || 0) > 0) {
+            const qSrs = await this.updateQuestProgress(userId, "srs", data.srs_done);
+            qDone = [...qDone, ...qSrs];
+          }
+          // sentence_translation: track individual sentences count (data.sentences_count)
+          if (type === "sentence_translation" && data.sentences_count > 0) {
+            const qSent = await this.updateQuestProgress(userId, "sentence_translation", data.sentences_count - 1);
+            qDone = [...qDone, ...qSent];
+          }
         }
         // daily_xp: update progress with XP earned this session
         if (xpEarned > 0) {
@@ -1863,7 +1940,7 @@ const DB = {
         const finalXp = uFinal ? uFinal.xp : resXp.xp;
 
         // Aktualizuj wyzwania tygodniowe
-        const wDone1 = await this.updateWeeklyChallengeProgress(userId, 'session_weekly', 1);
+        const wDone1 = isCompleted ? await this.updateWeeklyChallengeProgress(userId, 'session_weekly', 1) : [];
         let wDone2 = [];
         if (xpEarned > 0) {
           wDone2 = await this.updateWeeklyChallengeProgress(userId, 'xp_weekly', xpEarned);
@@ -1883,16 +1960,7 @@ const DB = {
 
       // 25. POST /api/review_result
       if (method === "POST" && path === "/api/review_result") {
-        const { word_id, correct } = data;
-        const w = await this.db.words.get(word_id);
-        if (w) {
-          await this.db.words.update(word_id, {
-            review_count: (w.review_count || 0) + 1,
-            correct_count: (w.correct_count || 0) + (correct ? 1 : 0),
-            last_reviewed: new Date().toISOString()
-          });
-        }
-        return { ok: true };
+        return await this._applyWordReview(userId, data.word_id, !!data.correct);
       }
 
       // 26. GET /api/stats/vocab-chart
@@ -2070,11 +2138,20 @@ const DB = {
         });
 
         if (quality >= 3) {
-          const xpGained = quality >= 5 ? 5 : quality >= 4 ? 4 : 3;
+          const xpGained = quality >= 4 ? 3 : 2;
           await this.addUserXp(userId, xpGained);
         }
 
-        return { next_review: nextDateStr, interval, ef: Math.round(ef * 100) / 100 };
+        const reviewInfo = card.word_id
+          ? await this._applyWordReview(userId, card.word_id, quality >= 3)
+          : null;
+
+        return {
+          next_review: nextDateStr,
+          interval,
+          ef: Math.round(ef * 100) / 100,
+          promotion_candidate: reviewInfo ? reviewInfo.promotion_candidate : null
+        };
       }
 
       // 32.5 GET /api/weekly_challenges
@@ -2092,13 +2169,39 @@ const DB = {
       if (method === "GET" && path === "/api/exercise/debate/init") {
         const topic = params.get("topic") || "Is Remote Work Better Than Office Work?";
         const stance = params.get("stance") || "FOR";
+        const today = new Date().toISOString().slice(0, 10);
+        const srsDue = (await this.db.srs_cards.where("user_id").equals(userId).toArray())
+          .filter(c => !c.next_review || c.next_review <= today)
+          .slice(0, 2);
+        const injectSrs = (vocab = []) => {
+          const existing = new Set(vocab.map(v => (v.word || "").toLowerCase()));
+          const out = [...vocab];
+          for (const c of srsDue) {
+            const wl = (c.word || "").toLowerCase();
+            if (wl && !existing.has(wl)) {
+              out.unshift({ word: c.word, translation: c.translation, from_srs: true, srs_id: c.id });
+              existing.add(wl);
+            } else {
+              out.forEach(v => {
+                if ((v.word || "").toLowerCase() === wl) { v.from_srs = true; v.srs_id = c.id; }
+              });
+            }
+          }
+          return out.slice(0, 5);
+        };
         
         try {
           const controller = new AbortController();
           const tid = setTimeout(() => controller.abort(), 12000);
           const resp = await fetch(url, { headers: { 'X-User-Id': userId.toString() }, signal: controller.signal });
           clearTimeout(tid);
-          if (resp.ok) { const d = await resp.json(); if (d && d.ai_opening_en) return d; }
+          if (resp.ok) {
+            const d = await resp.json();
+            if (d && d.ai_opening_en) {
+              d.key_vocab = injectSrs(d.key_vocab || []);
+              return d;
+            }
+          }
         } catch(e) {}
 
         return {
@@ -2106,11 +2209,11 @@ const DB = {
           ai_stance: stance === 'FOR' ? 'Anti Stance' : 'Pro Stance',
           ai_opening_en: `While discussing '${topic}', we must critically examine whether the advantages truly balance out the potential risks.`,
           ai_opening_pl: `Dyskutując o '${topic}', musimy krytycznie zbadać, czy zalety rzeczywiście równoważą potencjalne ryzyka.`,
-          key_vocab: [
+          key_vocab: injectSrs([
             { word: "perspective", translation: "perspektywa" },
             { word: "advantage", translation: "zaleta" },
             { word: "consequence", translation: "konsekwencja" }
-          ]
+          ])
         };
       }
 
@@ -2168,7 +2271,7 @@ const DB = {
           // B. W przeciwnym razie spróbuj pobrać z lokalnego serwera
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
             const response = await fetch(url, {
               headers: { 'X-User-Id': userId.toString() },
               signal: controller.signal
@@ -2214,7 +2317,7 @@ const DB = {
           // B. W przeciwnym razie spróbuj pobrać z lokalnego serwera
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
             const response = await fetch(url, {
               headers: { 'X-User-Id': userId.toString() },
               signal: controller.signal
@@ -2259,7 +2362,7 @@ const DB = {
           // Try server
           try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
             const response = await fetch(url, {
               headers: { 'X-User-Id': userId.toString() },
               signal: controller.signal
@@ -2745,6 +2848,142 @@ const DB = {
           choices: stepData.choices
         };
       }
+      // 25b. POST /api/words/pin-srs
+      if (method === "POST" && path === "/api/words/pin-srs") {
+        const clean = (data.word || "").trim().toLowerCase();
+        if (!clean) return { error: "Brak słowa" };
+        let tr = (data.translation || "").trim();
+        const coca = await this.db.coca_words.where("word").equals(clean).first();
+        if (!tr && coca) tr = coca.translation || "";
+        const freqRank = coca ? (coca.frequency_rank || 9999) : 9999;
+        let existing = await this.db.words.where("[user_id+word]").equals([userId, clean]).first().catch(() => null);
+        if (!existing) {
+          existing = (await this.db.words.where("user_id").equals(userId).toArray()).find(w => (w.word || "").toLowerCase() === clean);
+        }
+        let wordId;
+        if (existing) {
+          wordId = existing.id;
+          if (!tr) tr = existing.translation || "";
+          if (existing.status === "ZNAM") {
+            await this.db.words.update(wordId, { status: "TROCHE", translation: existing.translation || tr });
+          }
+        } else {
+          wordId = await this.db.words.add({
+            word: clean,
+            translation: tr,
+            status: "TROCHE",
+            source: "pinned",
+            user_id: userId,
+            frequency_rank: freqRank,
+            added_date: new Date().toISOString(),
+            review_count: 0,
+            correct_count: 0
+          });
+        }
+        const today = new Date().toISOString().slice(0, 10);
+        const existingCard = (await this.db.srs_cards.where("user_id").equals(userId).toArray()).find(c => c.word_id === wordId || (c.word || "").toLowerCase() === clean);
+        if (existingCard) {
+          await this.db.srs_cards.update(existingCard.id, { translation: tr || existingCard.translation, next_review: today });
+        } else {
+          await this.db.srs_cards.add({
+            user_id: userId,
+            word_id: wordId,
+            word: clean,
+            translation: tr,
+            ef: 2.5,
+            interval: 1,
+            repetitions: 0,
+            next_review: today,
+            last_review: null
+          });
+        }
+        return { ok: true, word_id: wordId, word: clean, translation: tr, status: "TROCHE" };
+      }
+
+      // 37. Sklepik Adiego & Skrzynka Dnia
+      if (method === "GET" && path === "/api/shop/state") {
+        const u = await this.db.users.get(userId);
+        const inv = this._getLocalInventory(userId);
+        const today = this._localIso();
+        return {
+          xp: u ? (u.xp || 0) : 0,
+          streak_freezes: inv.streak_freezes || 0,
+          combo_shields: inv.combo_shields || 0,
+          pro_unlocked: !!inv.pro_unlocked,
+          chest_claimed_today: inv.last_chest_date === today
+        };
+      }
+
+      if (method === "POST" && path === "/api/shop/buy") {
+        const prices = { streak_freeze: 500, combo_shield: 200, pro_pack: 400 };
+        const item = data?.item;
+        const cost = prices[item];
+        if (!cost) return { error: "Nieznany przedmiot" };
+        const u = await this.db.users.get(userId);
+        if (!u || (u.xp || 0) < cost) return { error: `Za mało XP (potrzebujesz ${cost} XP)` };
+        const inv = this._getLocalInventory(userId);
+        if (item === "streak_freeze") {
+          if ((inv.streak_freezes || 0) >= 3) return { error: "Masz już maksymalnie 3 Zamrożenia Serii" };
+          inv.streak_freezes = (inv.streak_freezes || 0) + 1;
+        } else if (item === "combo_shield") {
+          if ((inv.combo_shields || 0) >= 3) return { error: "Masz już maksymalnie 3 Tarcze Combo" };
+          inv.combo_shields = (inv.combo_shields || 0) + 1;
+        } else if (item === "pro_pack") {
+          if (inv.pro_unlocked) return { error: "Pakiet Pro jest już odblokowany" };
+          inv.pro_unlocked = true;
+        }
+        await this.db.users.update(userId, { xp: (u.xp || 0) - cost });
+        this._saveLocalInventory(userId, inv);
+        const uNew = await this.db.users.get(userId);
+        const today = new Date().toISOString().slice(0, 10);
+        return {
+          ok: true,
+          xp: uNew ? uNew.xp : 0,
+          streak_freezes: inv.streak_freezes || 0,
+          combo_shields: inv.combo_shields || 0,
+          pro_unlocked: !!inv.pro_unlocked,
+          chest_claimed_today: inv.last_chest_date === today
+        };
+      }
+
+      if (method === "POST" && path === "/api/shop/use-shield") {
+        const inv = this._getLocalInventory(userId);
+        if ((inv.combo_shields || 0) <= 0) return { ok: false, combo_shields: 0 };
+        inv.combo_shields -= 1;
+        this._saveLocalInventory(userId, inv);
+        return { ok: true, combo_shields: inv.combo_shields };
+      }
+
+      if (method === "POST" && path === "/api/shop/claim-chest") {
+        const today = this._localIso();
+        const inv = this._getLocalInventory(userId);
+        if (inv.last_chest_date === today) return { error: "Dzisiejsza skrzynka została już otwarta!" };
+        const roll = Math.random();
+        let reward;
+        if (roll < 0.35 && (inv.streak_freezes || 0) < 3) {
+          inv.streak_freezes = (inv.streak_freezes || 0) + 1;
+          reward = { kind: "streak_freeze", amount: 1, label: "🧊 +1 Zamrożenie Serii!" };
+        } else if (roll < 0.65) {
+          await this.addUserXp(userId, 50);
+          reward = { kind: "xp", amount: 50, label: "💎 +50 XP ze Skrzynki Dnia!" };
+        } else {
+          await this.addUserXp(userId, 25);
+          reward = { kind: "xp", amount: 25, label: "🎁 +25 XP ze Skrzynki Dnia!" };
+        }
+        inv.last_chest_date = today;
+        this._saveLocalInventory(userId, inv);
+        const uNew = await this.db.users.get(userId);
+        return {
+          ok: true,
+          reward,
+          xp: uNew ? uNew.xp : 0,
+          streak_freezes: inv.streak_freezes || 0,
+          combo_shields: inv.combo_shields || 0,
+          pro_unlocked: !!inv.pro_unlocked,
+          chest_claimed_today: true
+        };
+      }
+
       // Fallback: forward unmatched routes to Flask server
       try {
         const headers = { 'X-User-Id': localStorage.getItem('uid') || '' };

@@ -11,17 +11,122 @@ var UI = window.UI || {
     if (page === 'home') Home.load();
     if (page === 'stats') Stats.load();
     if (page === 'lists') Lists.load();
+    if (page === 'exercises') this.renderExercisesLayout();
+  },
+
+  DEFAULT_FAV_EXERCISES: ['smart_mix', 'super_quiz', 'srs', 'match_pairs', 'reader'],
+
+  getFavExercises() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('favorite_exercises') || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved.slice(0, 5);
+    } catch (_) {}
+    return [...this.DEFAULT_FAV_EXERCISES];
+  },
+
+  saveFavExercises(list) {
+    localStorage.setItem('favorite_exercises', JSON.stringify(list));
+  },
+
+  toggleFavExercise(exId, ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    let favs = this.getFavExercises();
+    if (favs.includes(exId)) {
+      if (favs.length <= 1) return; // Zostaw minimum 1 ulubione
+      favs = favs.filter(id => id !== exId);
+    } else {
+      if (favs.length >= 5) favs.shift(); // Zamień najstarsze przypięcie (limit 5)
+      favs.push(exId);
+    }
+    this.saveFavExercises(favs);
+    this.renderExercisesLayout();
+  },
+
+  toggleMoreExercises() {
+    const allCont = document.getElementById('exAllContainer');
+    const arrow = document.getElementById('exMoreArrow');
+    if (!allCont) return;
+    const isHidden = allCont.classList.toggle('hidden');
+    if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
+  },
+
+  renderExercisesLayout() {
+    const favGrid = document.getElementById('favExercisesGrid');
+    const allCont = document.getElementById('exAllContainer');
+    if (!favGrid || !allCont) return;
+
+    // Zarejestruj raz oryginalne miejsce każdego kafelka
+    if (!this._exRegistry) {
+      this._exRegistry = {};
+      allCont.querySelectorAll('.ex-card[data-ex]').forEach((card, idx) => {
+        const id = card.dataset.ex;
+        const parentGrid = card.closest('.ex-grid');
+        card._origGrid = parentGrid;
+        card._origOrder = idx;
+        this._exRegistry[id] = card;
+        if (!card.querySelector('.ex-fav-star')) {
+          const star = document.createElement('span');
+          star.className = 'ex-fav-star';
+          star.title = 'Przypnij / odepnij z ulubionych';
+          star.addEventListener('click', (ev) => this.toggleFavExercise(id, ev));
+          card.appendChild(star);
+        }
+      });
+    }
+
+    const favs = this.getFavExercises().filter(id => this._exRegistry[id]);
+    const favSet = new Set(favs);
+
+    // Najpierw przywróć wszystkie nie-ulubione do ich oryginalnych grup w kolejności
+    const nonFavs = Object.values(this._exRegistry)
+      .filter(c => !favSet.has(c.dataset.ex))
+      .sort((a, b) => a._origOrder - b._origOrder);
+
+    nonFavs.forEach(card => {
+      const star = card.querySelector('.ex-fav-star');
+      if (star) { star.textContent = '☆'; star.classList.remove('active'); }
+      card._origGrid.appendChild(card);
+    });
+
+    // Wstaw ulubione w kolejności użytkownika
+    favs.forEach(id => {
+      const card = this._exRegistry[id];
+      const star = card.querySelector('.ex-fav-star');
+      if (star) { star.textContent = '★'; star.classList.add('active'); }
+      favGrid.appendChild(card);
+    });
+
+    // Ukryj puste nagłówki grup wewnątrz "Pozostałe tryby"
+    allCont.querySelectorAll('.ex-grid[data-ex-grid]').forEach(grid => {
+      const groupKey = grid.dataset.exGrid;
+      const hasVisible = grid.children.length > 0;
+      grid.classList.toggle('hidden', !hasVisible);
+      const lbl = allCont.querySelector(`.ex-group-label[data-ex-group="${groupKey}"]`);
+      if (lbl) lbl.classList.toggle('hidden', !hasVisible);
+    });
+
+    const moreCountEl = document.getElementById('exMoreCount');
+    if (moreCountEl) moreCountEl.textContent = String(nonFavs.length);
   },
 
   openSettings() {
     const enabled = localStorage.getItem('gemini_api_enabled') !== 'false';
+    const sfxEnabled = localStorage.getItem('sfx_enabled') !== 'false';
     const key = localStorage.getItem('gemini_api_key') || '';
+    const dailyGoal = typeof AdiShop !== 'undefined' ? AdiShop.getDailyGoal() : 100;
+    const enVoice = typeof Speech !== 'undefined' ? Speech.getEnVoicePref() : 'en-US-AriaNeural';
     
     const enabledCheckbox = document.getElementById('settingsGeminiEnabled');
+    const sfxCheckbox = document.getElementById('settingsSfxEnabled');
+    const goalSelect = document.getElementById('settingsDailyGoal');
+    const voiceSelect = document.getElementById('settingsEnVoice');
     const keySection = document.getElementById('settingsGeminiKeySection');
     const keyInput = document.getElementById('settingsGeminiKey');
 
     enabledCheckbox.checked = enabled;
+    if (sfxCheckbox) sfxCheckbox.checked = sfxEnabled;
+    if (goalSelect) goalSelect.value = String(dailyGoal);
+    if (voiceSelect) voiceSelect.value = enVoice;
     keyInput.value = key;
     keySection.style.display = enabled ? 'block' : 'none';
 
@@ -38,11 +143,24 @@ var UI = window.UI || {
 
   saveSettings() {
     const enabled = document.getElementById('settingsGeminiEnabled').checked;
+    const sfxCheckbox = document.getElementById('settingsSfxEnabled');
+    const goalSelect = document.getElementById('settingsDailyGoal');
+    const voiceSelect = document.getElementById('settingsEnVoice');
     const key = document.getElementById('settingsGeminiKey').value.trim();
     localStorage.setItem('gemini_api_enabled', enabled ? 'true' : 'false');
+    if (sfxCheckbox) localStorage.setItem('sfx_enabled', sfxCheckbox.checked ? 'true' : 'false');
+    if (goalSelect && typeof AdiShop !== 'undefined') AdiShop.setDailyGoal(goalSelect.value);
+    if (voiceSelect) localStorage.setItem('tts_en_voice', voiceSelect.value);
     localStorage.setItem('gemini_api_key', key);
     alert('Ustawienia zapisane pomyślnie! 💾');
     this.closeSettings();
+    if (typeof Home !== 'undefined' && document.getElementById('page-home')?.classList.contains('active')) Home.load();
+  },
+
+  testEnVoice() {
+    const voiceSelect = document.getElementById('settingsEnVoice');
+    if (voiceSelect) localStorage.setItem('tts_en_voice', voiceSelect.value);
+    Speech.speak('Hello! Welcome back to your English training session.');
   }
 };
 
@@ -67,7 +185,7 @@ const Stats = {
     if (questsEl && quests && quests.length) {
       const done = quests.filter(q => q.completed).length;
       const badge = document.getElementById('questsBadge');
-      if (badge) badge.textContent = `${done}/3 ukończone`;
+      if (badge) badge.textContent = `${done}/${quests.length} ukończone`;
       questsEl.innerHTML = quests.map(q => {
         const pct = Math.min(100, Math.round(q.progress / q.target * 100));
         const isDone = q.completed;
@@ -246,14 +364,24 @@ const Stats = {
     }
 
     // Dokładność per ćwiczenie
-    const exNames = { flashcards:'🃏 Fiszki', multiple_choice:'🎯 Wybór', fill_blank:'✍️ Luka', match_pairs:'🔗 Pary', speed_round:'⚡ Speed', context:'🧩 AI' };
+    const exNames = {
+      flashcards:'🃏 Fiszki', multiple_choice:'🎯 Wybór', fill_blank:'✍️ Test pisowni',
+      match_pairs:'🔗 Pary', speed_round:'⚡ Speed Round', context:'🧩 Kontekst AI',
+      super_quiz:'🏆 Super-Quiz', quick_challenge:'⏱️ Szybkie Wyzwanie',
+      srs:'🧠 Powtórka SRS', sentence_builder:'🔤 Budowanie zdań',
+      daily_fact:'🧪 Ciekawostka Dnia', rpg_adventure:'⚔️ Przygoda RPG',
+      dialogue:'💬 Symulator Dialogu', debate_it:'⚖️ Debate It!',
+      sentence_translation:'🗣️ Tłumaczenie Zdań', voice_coach:'🎙️ Trener Wymowy',
+      hands_free:'🎧 Audionauka', smart_mix:'⚡ Trening Dnia', reader:'📖 Czytnik tekstu'
+    };
+    const visibleEx = (exercises || []).filter(e => e.exercise_type && !e.exercise_type.endsWith('_reward'));
     const exEl = document.getElementById('exerciseStats');
     if (exEl) {
-      if (!exercises.length) {
+      if (!visibleEx.length) {
         exEl.innerHTML = '<p style="color:var(--text3);font-size:13px;text-align:center">Brak sesji ćwiczeń</p>';
       } else {
-        exEl.innerHTML = exercises.map(e => {
-          const acc = e.accuracy || 0;
+        exEl.innerHTML = visibleEx.map(e => {
+          const acc = Math.min(100, e.accuracy || 0);
           const color = acc >= 70 ? 'var(--green)' : acc >= 40 ? 'var(--yellow)' : 'var(--red)';
           return `<div class="ex-stat-row">
             <span class="ex-stat-name">${exNames[e.exercise_type] || e.exercise_type}</span>
@@ -949,9 +1077,7 @@ async function openClassifyMilestoneModalFromUser() {
 }
 
 function showQuestComplete(q) {
-  if (q && q.xp && typeof XP !== 'undefined' && XP.show) {
-    XP.show(q.xp);
-  }
+  if (typeof GameFX !== 'undefined') GameFX.playFanfare();
   const el = document.createElement('div');
   el.className = 'quest-complete-popup';
   el.innerHTML = `
@@ -967,6 +1093,7 @@ function showQuestComplete(q) {
 }
 
 function showBadgeEarned(badge) {
+  if (typeof GameFX !== 'undefined') { GameFX.playFanfare(); GameFX.confetti(36); }
   const el = document.createElement('div');
   el.className = 'badge-earned-popup';
   el.innerHTML = `
@@ -983,6 +1110,7 @@ function showBadgeEarned(badge) {
 }
 
 function showWeeklyChallengeComplete(w) {
+  if (typeof GameFX !== 'undefined') { GameFX.playFanfare(); GameFX.confetti(40); }
   const el = document.createElement('div');
   el.className = 'weekly-complete-popup';
   el.innerHTML = `
