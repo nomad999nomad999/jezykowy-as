@@ -610,7 +610,7 @@ const DB = {
     }
 
     // 3. Sprawdź i załaduj misje dzienne oraz słowo dnia na dzisiaj
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = this._localIso();
     const uid = parseInt(localStorage.getItem("uid")) || 1;
     await this.ensureDailyQuests(uid, todayStr);
     await this.ensureWordOfDay(todayStr);
@@ -764,7 +764,7 @@ const DB = {
   // Generowanie misji dziennych z daty
   async ensureDailyQuests(userId, todayStr) {
     let existing = await this.db.daily_quests.where({ user_id: userId, quest_date: todayStr }).toArray();
-    if (existing.length > 0 && existing.length < 7) {
+    if (existing.length > 0 && existing.length < 4) {
       await this.db.daily_quests.where({ user_id: userId, quest_date: todayStr }).delete();
       existing = [];
     }
@@ -941,7 +941,7 @@ const DB = {
 
   // Zaktualizowanie postępu misji
   async updateQuestProgress(userId, questType, amount = 1) {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = this._localIso();
     const quests = await this.db.daily_quests.where({ user_id: userId, quest_date: todayStr, quest_type: questType, completed: 0 }).toArray();
     const completedNow = [];
 
@@ -2018,14 +2018,14 @@ const DB = {
 
       // 28. GET /api/quests
       if (method === "GET" && path === "/api/quests") {
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = this._localIso();
         await this.ensureDailyQuests(userId, todayStr);
 
         const speedQuests = await this.db.daily_quests.where({ user_id: userId, quest_date: todayStr, quest_type: "speed_round" }).toArray();
         for (const sq of speedQuests) {
           if (sq.target > 1) {
             const todaySessions = await this.db.sessions.where({ user_id: userId, exercise_type: "speed_round" }).toArray();
-            const todaySpeed = todaySessions.filter(s => s.session_date && s.session_date.slice(0, 10) === todayStr);
+            const todaySpeed = todaySessions.filter(s => s.session_date && this._localIso(s.session_date) === todayStr);
             const totalPointsToday = todaySpeed.reduce((sum, s) => sum + (s.correct || 0), 0);
             
             if (totalPointsToday > 0) {

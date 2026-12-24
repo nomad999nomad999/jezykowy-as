@@ -11,6 +11,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+window._deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  window._deferredPwaPrompt = e;
+  var b = document.getElementById('pickerInstallBtn');
+  if (b) b.classList.remove('hidden');
+});
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="css/base.css">
@@ -28,7 +37,7 @@
 <div id="splash" class="splash">
   <div class="splash-logo">🃏</div>
   <h1 class="splash-title">Językowy AS</h1>
-  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.22 build-v41</span></p>
+  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.24 build-v43</span></p>
   <p class="splash-sub" style="margin-top:4px">Inteligentna nauka angielskiego</p>
   <div class="spinner" style="margin-top:16px"></div>
 </div>
@@ -48,7 +57,7 @@
       <button class="btn btn-outline" style="margin-top:6px" onclick="document.getElementById('newAccountForm').classList.add('hidden')">Anuluj</button>
     </div>
     <button id="pickerInstallBtn" class="btn btn-outline hidden" style="margin-top:14px;width:100%" onclick="window.installPWA && window.installPWA()">📲 Zainstaluj na telefonie</button>
-    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.22 build-v41 (PWA)</strong></div>
+    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.24 build-v43 (PWA)</strong></div>
   </div>
 </div>
 
@@ -767,10 +776,12 @@
       
       <button class="btn btn-primary" onclick="UI.saveSettings()" style="width:100%;background:linear-gradient(135deg, var(--green), #06b6d4)">Zapisz ustawienia 💾</button>
       <button id="settingsInstallBtn" class="btn btn-outline" onclick="window.installPWA && window.installPWA()" style="width:100%;margin-top:10px">📲 Zainstaluj aplikację na telefonie (PWA)</button>
+      <div id="pwaStatusInfo" style="margin-top:6px;font-size:11px;color:var(--text3);text-align:center"></div>
+      <button type="button" class="btn btn-outline" onclick="DB.clearCacheAndReset()" style="width:100%;margin-top:8px;font-size:12px;opacity:0.85">🔄 Wyczyść pamięć podręczną i wymuś aktualizację</button>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center">
       <span>Ustawienia są zapisywane lokalnie w pamięci przeglądarki.</span>
-      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.22 build-v41</span>
+      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.24 build-v43</span>
     </div>
   </div>
 </div>

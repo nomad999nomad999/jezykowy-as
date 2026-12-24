@@ -52,16 +52,19 @@ window.addEventListener('load', async () => {
   }
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    window._swRegistration = reg;
+  }).catch((err) => {
+    window._swRegError = (err && err.message) ? err.message : 'Błąd SW';
+  });
+}
 
-// Obsługa instalacji PWA (Android/Chrome beforeinstallprompt + podpowiedź iOS)
-window._deferredPwaPrompt = null;
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  window._deferredPwaPrompt = e;
+// Obsługa instalacji PWA (wczesny listener jest w <head>; tu tylko synchronizujemy UI i obsługujemy prompt)
+if (window._deferredPwaPrompt) {
   const pickerBtn = document.getElementById('pickerInstallBtn');
   if (pickerBtn) pickerBtn.classList.remove('hidden');
-});
+}
 window.addEventListener('appinstalled', () => {
   window._deferredPwaPrompt = null;
   const pickerBtn = document.getElementById('pickerInstallBtn');

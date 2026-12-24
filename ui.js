@@ -135,6 +135,28 @@ var UI = window.UI || {
     };
 
     document.getElementById('settingsModal').classList.remove('hidden');
+    this.updatePwaStatusInfo();
+  },
+
+  async updatePwaStatusInfo() {
+    const infoEl = document.getElementById('pwaStatusInfo');
+    if (!infoEl) return;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const secure = window.isSecureContext ? 'HTTPS/lokalny ✅' : 'Brak HTTPS ❌';
+    let swStatus = 'brak wsparcia';
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (window._swRegError) swStatus = `błąd (${window._swRegError})`;
+        else if (reg && reg.active) swStatus = 'aktywny ✅';
+        else if (reg && (reg.installing || reg.waiting)) swStatus = 'instaluje się…';
+        else swStatus = 'niezarejestrowany';
+      } catch (_) { swStatus = 'błąd odczytu'; }
+    }
+    const promptState = isStandalone
+      ? 'zainstalowana 🎉'
+      : (window._deferredPwaPrompt ? 'gotowa do instalacji ✅' : 'użyj menu przeglądarki');
+    infoEl.textContent = `PWA: ${promptState} • SW: ${swStatus} • ${secure}`;
   },
 
   closeSettings() {
