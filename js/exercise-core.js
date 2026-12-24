@@ -89,7 +89,18 @@ const Exercise = {
       if (this.xpEarned > 0) sessionPayload.xp_earned = this.xpEarned;
       if (this.comboBonusXp > 0) sessionPayload.combo_bonus = this.comboBonusXp;
       if (this._smSrsCount > 0) sessionPayload.srs_done = this._smSrsCount;
+      let pathResult = null;
+      if (isCompleted && typeof Home !== 'undefined' && Home.onExerciseCompleted) {
+        pathResult = Home.onExerciseCompleted(this.type);
+        if (pathResult && pathResult.cycleCompleted) {
+          sessionPayload.combo_bonus = Math.min(15, (sessionPayload.combo_bonus || 0) + (pathResult.bonusXp || 15));
+        }
+      }
       const res = await API.post('/api/session', sessionPayload);
+      if (pathResult && pathResult.cycleCompleted) {
+        if (typeof GameFX !== 'undefined') { GameFX.playFanfare(); GameFX.confetti(45); }
+        if (typeof showXP === 'function') showXP(`🗺️ Cykl #${pathResult.cycleNum} ukończony! +${pathResult.bonusXp} XP`);
+      }
       if (res && res.xp_earned) XP.show(res.xp_earned);
       if (res && res.total_xp !== undefined) {
         Session.xp = res.total_xp;

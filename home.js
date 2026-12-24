@@ -328,39 +328,15 @@ var Home = window.Home || {
       if (el('spPower')) el('spPower').textContent = currentLvl.power;
       if (el('spNextMilestone')) el('spNextMilestone').textContent = milestoneText;
 
-      // Dynamic CTA Card: Trening Dnia (Smart Mix)
+      // Dynamic Ścieżka Dnia (Przewodnik w cyklach)
       const unclassifiedCount = Math.max(0, 3000 - total);
       this._srsCount = srsCount;
       this._unclassifiedCount = unclassifiedCount;
       this._totalClassified = total;
 
-      const macCard = el('mainActionCard');
-      const macTitle = el('macTitle');
-      const macSubtitle = el('macSubtitle');
-      const macProgressInfo = el('macProgressInfo');
       const quickSrsCount = el('homeQuickSrsCount');
       if (quickSrsCount) quickSrsCount.textContent = srsCount > 0 ? `(${srsCount})` : '';
-
-      if (total < 5) {
-        if (macTitle) macTitle.innerHTML = 'Poznaj pierwsze słowa 🚀';
-        if (macSubtitle) macSubtitle.textContent = `Sklasyfikuj pierwsze 5 z ${unclassifiedCount} słów COCA, aby odblokować Trening Dnia`;
-        if (macProgressInfo) macProgressInfo.textContent = `Sklasyfikowano: ${total} / 3000`;
-        if (macCard) {
-          macCard.style.background = 'linear-gradient(135deg, #10b981, #06b6d4)';
-          macCard.style.boxShadow = '0 8px 30px rgba(16, 185, 129, 0.3)';
-        }
-      } else {
-        const srsPart = srsCount > 0 ? `${Math.min(3, srsCount)} powtórek SRS + ` : '';
-        if (macTitle) macTitle.innerHTML = '⚡ Trening Dnia (Smart Mix)';
-        if (macSubtitle) macSubtitle.textContent = `${srsPart}Szybki Quiz w 90 sekund • Bonus +15 XP za ukończenie`;
-        if (macProgressInfo) macProgressInfo.textContent = srsCount > 0
-          ? `KLIKNIJ, ABY ZROBIĆ MIX (${srsCount} SRS czeka)`
-          : `KLIKNIJ, ABY ROZPOCZĄĆ TRENING DNIA`;
-        if (macCard) {
-          macCard.style.background = 'linear-gradient(135deg, #6366f1, #ec4899)';
-          macCard.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.32)';
-        }
-      }
+      this.renderDailyPath(total, srsCount);
 
       // Adi satisfaction based on today's activity
       const todayCls = stats.today_classified || 0;
@@ -471,11 +447,170 @@ var Home = window.Home || {
     this.tutGoTo(next);
   },
 
+  DAILY_PATH_POOL: [
+    { type: 'srs',              label: 'Powtórka SRS',   short: 'SRS',    icon: '🧠', desc: 'Inteligentne powtórki SM-2' },
+    { type: 'super_quiz',       label: 'Super-Quiz',     short: 'Quiz',   icon: '🏆', desc: 'Fiszki + Wybór + Audio (ABCD)' },
+    { type: 'match_pairs',      label: 'Dopasuj pary',   short: 'Pary',   icon: '🔗', desc: 'Szybkie łączenie PL ↔ EN' },
+    { type: 'smart_mix',        label: 'Smart Mix',      short: 'Mix',    icon: '⚡', desc: 'SRS + Szybki Quiz w 90 s' },
+    { type: 'sentence_builder', label: 'Budowanie zdań', short: 'Zdania', icon: '🔤', desc: 'Układanie zdań z rozsypanki' },
+    { type: 'speed_round',      label: 'Speed Round',    short: 'Speed',  icon: '⏱️', desc: '60 sekund na refleks!' }
+  ],
+
+  _dpKey() {
+    const uid = localStorage.getItem('uid') || '1';
+    return `daily_path_v1_${uid}`;
+  },
+
+  _generateDailyPathCycle(cycleNum, lastType = null, srsCount = 0) {
+    const pool = [...this.DAILY_PATH_POOL];
+    // Tasowanie Fisher-Yates
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    let picked = pool.slice(0, 5);
+    // Jeśli czekają powtórki SRS, upewnij się że SRS jest w tym cyklu
+    if (srsCount > 0 && !picked.some(p => p.type === 'srs')) {
+      const srsItem = this.DAILY_PATH_POOL.find(p => p.type === 'srs');
+      if (srsItem) picked[0] = srsItem;
+    }
+    // Pierwszy krok nowego cyklu nie powtarza ostatniego kroku z poprzedniego
+    if (lastType && picked[0].type === lastType) {
+      const swapIdx = picked.findIndex(p => p.type !== lastType);
+      if (swapIdx > 0) [picked[0], picked[swapIdx]] = [picked[swapIdx], picked[0]];
+    }
+    return {
+      cycle: cycleNum,
+      stepIdx: 0,
+      lastType: lastType || null,
+      steps: picked.map(p => ({ type: p.type, done: false }))
+    };
+  },
+
+  getDailyPathState(srsCount = 0) {
+    try {
+      const raw = localStorage.getItem(this._dpKey());
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.steps) && parsed.steps.length === 5 && typeof parsed.stepIdx === 'number') {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    const fresh = this._generateDailyPathCycle(1, null, srsCount);
+    this._saveDailyPathState(fresh);
+    return fresh;
+  },
+
+  _saveDailyPathState(state) {
+    try { localStorage.setItem(this._dpKey(), JSON.stringify(state)); } catch (_) {}
+  },
+
+  _getPoolMeta(type) {
+    return this.DAILY_PATH_POOL.find(p => p.type === type) || this.DAILY_PATH_POOL[1];
+  },
+
+  renderDailyPath(totalClassified, srsCount) {
+    const el = id => document.getElementById(id);
+    const badge = el('dpCycleBadge');
+    const title = el('macTitle');
+    const sub = el('macSubtitle');
+    const track = el('dpTrack');
+    const ctaText = el('dpCtaText');
+    const meta = el('macProgressInfo');
+    const shuffleBtn = el('dpShuffleBtn');
+
+    if (totalClassified < 5) {
+      if (badge) badge.textContent = '🚀 START NAUKI';
+      if (title) title.textContent = 'Poznaj pierwsze słowa';
+      if (sub) sub.textContent = `Sklasyfikuj pierwsze 5 słów COCA, aby odblokować Ścieżkę Dnia (${totalClassified}/5)`;
+      if (track) track.innerHTML = '';
+      if (ctaText) ctaText.textContent = '▶ Zacznij klasyfikację';
+      if (meta) meta.textContent = `Sklasyfikowano: ${totalClassified} / 3000`;
+      if (shuffleBtn) shuffleBtn.classList.add('hidden');
+      return;
+    }
+
+    if (shuffleBtn) shuffleBtn.classList.remove('hidden');
+    const st = this.getDailyPathState(srsCount);
+    const activeIdx = Math.min(st.stepIdx, st.steps.length - 1);
+    const activeStep = st.steps[activeIdx];
+    const activeMeta = this._getPoolMeta(activeStep.type);
+
+    if (badge) badge.textContent = `🗺️ ŚCIEŻKA DNIA • CYKL #${st.cycle}`;
+    if (title) title.textContent = `${activeMeta.icon} ${activeMeta.label}`;
+    if (sub) {
+      const srsHint = (activeStep.type === 'srs' && srsCount > 0) ? ` (${srsCount} czeka)` : '';
+      sub.textContent = `Krok ${activeIdx + 1}/${st.steps.length} • ${activeMeta.desc}${srsHint}`;
+    }
+    if (ctaText) ctaText.textContent = `▶ Kontynuuj: ${activeMeta.label}`;
+    if (meta) {
+      const left = st.steps.length - activeIdx;
+      meta.textContent = left === 1 ? 'Ostatni krok cyklu • +15 XP bonus 🎁' : `Pozostało ${left} kroków do bonusu +15 XP`;
+    }
+
+    if (track) {
+      const pct = Math.round((activeIdx / (st.steps.length - 1)) * 100);
+      const nodesHtml = st.steps.map((s, idx) => {
+        const m = this._getPoolMeta(s.type);
+        const cls = s.done ? 'done' : idx === activeIdx ? 'active' : 'upcoming';
+        const iconTxt = s.done ? '✓' : m.icon;
+        const clickAttr = idx === activeIdx ? 'onclick="Home.startNextAction()"' : '';
+        return `
+          <div class="dp-node-wrap ${cls}" ${clickAttr} title="${m.label}">
+            <div class="dp-node">${iconTxt}</div>
+            <div class="dp-node-lbl">${m.short}</div>
+          </div>`;
+      }).join('');
+      track.innerHTML = `
+        <div class="dp-line-bg"><div class="dp-line-fill" style="width:${pct}%"></div></div>
+        ${nodesHtml}`;
+    }
+  },
+
+  rerollDailyPathStep(ev) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    const st = this.getDailyPathState(this._srsCount || 0);
+    const idx = Math.min(st.stepIdx, st.steps.length - 1);
+    const curType = st.steps[idx].type;
+    const usedTypes = new Set(st.steps.map(s => s.type));
+    const unused = this.DAILY_PATH_POOL.filter(p => !usedTypes.has(p.type));
+    const candidates = unused.length > 0 ? unused : this.DAILY_PATH_POOL.filter(p => p.type !== curType);
+    if (!candidates.length) return;
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    st.steps[idx] = { type: picked.type, done: false };
+    this._saveDailyPathState(st);
+    this.renderDailyPath(this._totalClassified || 5, this._srsCount || 0);
+  },
+
+  onExerciseCompleted(exType) {
+    if ((this._totalClassified || 0) < 5 && !localStorage.getItem(this._dpKey())) return null;
+    const st = this.getDailyPathState(this._srsCount || 0);
+    const idx = Math.min(st.stepIdx, st.steps.length - 1);
+    const cur = st.steps[idx];
+    if (!cur || cur.type !== exType) return null;
+
+    cur.done = true;
+    st.stepIdx = idx + 1;
+    st.lastType = exType;
+
+    if (st.stepIdx >= st.steps.length) {
+      const finishedCycle = st.cycle;
+      const nextCycle = this._generateDailyPathCycle(finishedCycle + 1, exType, this._srsCount || 0);
+      this._saveDailyPathState(nextCycle);
+      return { stepCompleted: true, cycleCompleted: true, cycleNum: finishedCycle, bonusXp: 15 };
+    }
+    this._saveDailyPathState(st);
+    return { stepCompleted: true, cycleCompleted: false, cycleNum: st.cycle, stepIdx: st.stepIdx };
+  },
+
   startNextAction() {
     if ((this._totalClassified || 0) < 5) {
       UI.goTo('classify');
     } else {
-      Exercise.start('smart_mix');
+      const st = this.getDailyPathState(this._srsCount || 0);
+      const step = st.steps[Math.min(st.stepIdx, st.steps.length - 1)];
+      Exercise.start(step ? step.type : 'smart_mix');
     }
   },
 
