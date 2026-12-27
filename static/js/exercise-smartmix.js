@@ -4,7 +4,7 @@ Object.assign(Exercise, {
     node1: { title: '🧠 Rozgrzewka & SRS',      srs: 2, quiz: 2, audio: 1, pairs: 1, sentence: 0, typing: 0 },
     node2: { title: '⚡ Słówka w akcji',         srs: 1, quiz: 2, audio: 0, pairs: 1, sentence: 1, typing: 1 },
     node3: { title: '🔊 Słuch i refleks',        srs: 1, quiz: 2, audio: 2, pairs: 1, sentence: 0, typing: 0 },
-    node4: { title: '🔤 Zdania i pisownia',      srs: 1, quiz: 1, audio: 0, pairs: 1, sentence: 1, typing: 2 },
+    node4: { title: '🔤 Rozsypanka i pisownia',  srs: 1, quiz: 1, audio: 0, pairs: 1, sentence: 1, typing: 2 },
     node5: { title: '🏆 Finał cyklu',            srs: 2, quiz: 1, audio: 1, pairs: 1, sentence: 1, typing: 1 },
     default: { title: '⚡ Trening Dnia (Mix)',   srs: 2, quiz: 2, audio: 1, pairs: 1, sentence: 1, typing: 0 }
   },
@@ -188,14 +188,14 @@ Object.assign(Exercise, {
       quiz:     { txt: '⚡ Szybki Quiz',    bg: '#dcfce7', col: '#15803d' },
       audio:    { txt: '🔊 Ze słuchu',      bg: '#dbeafe', col: '#1d4ed8' },
       pairs:    { txt: '🔗 Mini-Pary',      bg: '#fef3c7', col: '#b45309' },
-      sentence: { txt: '🔤 Ułóż zdanie',    bg: '#fce7f3', col: '#be185d' },
+      sentence: { txt: '🔤 Rozsypanka',     bg: '#fce7f3', col: '#be185d' },
       typing:   { txt: '✍️ Wpisz słowo',    bg: '#cffafe', col: '#0e7490' }
     } : {
       srs:      { txt: '🧠 Powtórka SRS',  bg: 'rgba(139,92,246,0.2)',  col: '#c4b5fd' },
       quiz:     { txt: '⚡ Szybki Quiz',    bg: 'rgba(16,185,129,0.2)',  col: '#34d399' },
       audio:    { txt: '🔊 Ze słuchu',      bg: 'rgba(59,130,246,0.2)',  col: '#93c5fd' },
       pairs:    { txt: '🔗 Mini-Pary',      bg: 'rgba(245,158,11,0.2)',  col: '#fcd34d' },
-      sentence: { txt: '🔤 Ułóż zdanie',    bg: 'rgba(236,72,153,0.2)',  col: '#f9a8d4' },
+      sentence: { txt: '🔤 Rozsypanka',     bg: 'rgba(236,72,153,0.2)',  col: '#f9a8d4' },
       typing:   { txt: '✍️ Wpisz słowo',    bg: 'rgba(6,182,212,0.2)',   col: '#67e8f9' }
     };
     const tag = step.isReview
@@ -274,11 +274,12 @@ Object.assign(Exercise, {
       this._smSbWrongOnce = false;
       document.getElementById('modalBody').innerHTML = `
         ${headerBar}
-        <div style="text-align:center;margin-bottom:10px">
-          <div style="font-size:22px;font-weight:900;color:var(--text1)">${w.word}</div>
-          <div style="font-size:13px;color:var(--text3)">${w.translation || ''}</div>
+        <div class="sq-card" style="text-align:center;padding:14px 16px;margin-bottom:12px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--text3);margin-bottom:6px">🇵🇱 Przetłumacz i ułóż z rozsypanki:</div>
+          <div id="smSbPromptPl" style="font-size:16px;font-weight:800;color:var(--text1);line-height:1.4">Ładuję zdanie…</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:6px">Słówko kluczowe: <strong style="color:var(--accent)">${w.word}</strong> (${w.translation || '—'})</div>
         </div>
-        <div id="smSbArea" class="sb-answer-area"><span style="color:var(--text3);font-size:13px;font-style:italic">Ułóż zdanie z kafelków…</span></div>
+        <div id="smSbArea" class="sb-answer-area"><span style="color:var(--text3);font-size:13px;font-style:italic">Kliknij słowa poniżej, aby ułożyć zdanie…</span></div>
         <div id="smSbPool" class="sb-chip-pool" style="margin-top:10px">
           <div style="text-align:center;padding:14px"><div class="spinner" style="margin:auto"></div></div>
         </div>
@@ -291,11 +292,24 @@ Object.assign(Exercise, {
 
       const res = await this._smPrefetchSentence(w);
       if (this._sessionToken !== token) return;
-      let sent = (res && typeof res.sentence === 'string' && res.sentence.trim().split(/\s+/).length >= 3)
-        ? res.sentence.trim()
-        : (w.example_sentence && w.example_sentence.trim().split(/\s+/).length >= 3
-            ? w.example_sentence.trim()
-            : `I use ${w.word} every day.`);
+      const cleanTr = w.translation ? w.translation.split(';')[0].split(',')[0].trim() : w.word;
+      let sent = '';
+      let sentPl = '';
+      if (res && typeof res.sentence === 'string' && res.sentence.trim().split(/\s+/).length >= 3) {
+        sent = res.sentence.trim();
+        sentPl = (res.translation_pl || res.sentence_pl || '').trim();
+      } else if (w.example_sentence && w.example_sentence.trim().split(/\s+/).length >= 3) {
+        sent = w.example_sentence.trim();
+        sentPl = (w.example_sentence_pl || '').trim();
+      } else {
+        sent = `I use ${w.word} every day.`;
+        sentPl = `Używam słowa „${w.word}” (${cleanTr}) każdego dnia.`;
+      }
+      if (!sentPl || sentPl.startsWith('(offline')) {
+        sentPl = `Ułóż poprawne zdanie ze słowem „${w.word}” (${cleanTr}).`;
+      }
+      const plEl = document.getElementById('smSbPromptPl');
+      if (plEl) plEl.textContent = sentPl;
       this._smSbTarget = sent;
       const words = sent.replace(/[.,!?;:]+$/g, '').split(/\s+/).filter(Boolean);
       this._smSbPool = [...words].sort(() => Math.random() - 0.5);

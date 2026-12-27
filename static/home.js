@@ -455,9 +455,9 @@ var Home = window.Home || {
 
   DAILY_PATH_POOL: [
     { preset: 'node1', type: 'smart_mix', label: 'Rozgrzewka & SRS',   short: 'Rozgrzewka', icon: '🧠', desc: 'SRS + Quiz + Audio + Mini-Pary (~2 min)' },
-    { preset: 'node2', type: 'smart_mix', label: 'Słówka w akcji',     short: 'W akcji',    icon: '⚡', desc: 'SRS + Quiz + Pary + 1 Zdanie + Pisownia' },
-    { preset: 'node3', type: 'smart_mix', label: 'Słuch i refleks',    short: 'Słuch',      icon: '🔊', desc: 'SRS + 2× Audio + Quiz + Mini-Pary' },
-    { preset: 'node4', type: 'smart_mix', label: 'Zdania i pisownia',  short: 'Zdania',     icon: '🔤', desc: 'SRS + Quiz + Pary + 1 Zdanie + Pisownia' },
+    { preset: 'node2', type: 'smart_mix', label: 'Słówka w akcji',          short: 'W akcji',    icon: '⚡', desc: 'SRS + Quiz + Pary + Rozsypanka + Pisownia' },
+    { preset: 'node3', type: 'smart_mix', label: 'Słuch i refleks',         short: 'Słuch',      icon: '🔊', desc: 'SRS + 2× Audio + Quiz + Mini-Pary' },
+    { preset: 'node4', type: 'smart_mix', label: 'Rozsypanka i pisownia',   short: 'Rozsypanka', icon: '🔤', desc: 'SRS + Quiz + Pary + Rozsypanka + Pisownia' },
     { preset: 'node5', type: 'smart_mix', label: 'Finał cyklu',        short: 'Finał',      icon: '🏆', desc: 'Pełny miks wszystkich typów + bonus +15 XP' }
   ],
 
