@@ -30,19 +30,19 @@ const Exercise = {
     this._timers = [];
   },
 
-  async start(type) {
+  async start(type, opts = null) {
     this._sessionToken++;
     this.clearTimers();
-    this.type = type; this.idx = 0; this.score = 0; this.total = 0; this.data = []; this.xpEarned = 0;
+    this.type = type; this._startOpts = opts; this.idx = 0; this.score = 0; this.total = 0; this.data = []; this.xpEarned = 0;
     this.combo = 0; this.maxCombo = 0; this.comboBonusXp = 0; this._completed = false; this._smSrsCount = 0;
     this._promoCandidates = []; this._pendingReviews = [];
     this.setScore();
     const titles = { super_quiz:'🏆 Super-Quiz', flashcards:'🎴 Fiszki', multiple_choice:'🎯 Wybór wielokrotny', fill_blank:'✍️ Test pisowni', match_pairs:'🔗 Dopasuj pary', speed_round:'⚡ Speed Round', context:'🧩 Kontekst AI', audio_quiz:'🔊 Audio Quiz', srs:'🧠 Powtórka SRS', hands_free:'🎧 Audionauka', quick_challenge:'⚡ Szybkie Wyzwanie', sentence_builder:'🔤 Budowanie zdań', daily_fact:'🧪 Ciekawostka Dnia', rpg_adventure:'⚔️ Przygoda RPG z AI', dialogue:'💬 Symulator Dialogu', voice_coach:'🎙️ Trener Wymowy AI', sentence_translation:'🗣️💬 Tłumaczenie Zdań', debate_it:'⚖️ Debate It! - Debata AI', smart_mix:'⚡ Trening Dnia (Smart Mix)', reader:'📖 Czytaj własny tekst' };
-    document.getElementById('modalTitle').textContent = titles[type] || type;
+    document.getElementById('modalTitle').textContent = (opts && opts.title) ? opts.title : (titles[type] || type);
     document.getElementById('exerciseModal').classList.remove('hidden');
     document.getElementById('modalBody').innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></div>';
     if (type === 'super_quiz') await this.startSuperQuiz();
-    else if (type === 'smart_mix') await this.startSmartMix();
+    else if (type === 'smart_mix') await this.startSmartMix(opts || {});
     else if (type === 'reader') await this.startReader();
     else if (type === 'flashcards') await this.startFlashcards();
     else if (type === 'multiple_choice') await this.startMC();
@@ -91,7 +91,7 @@ const Exercise = {
       if (this._smSrsCount > 0) sessionPayload.srs_done = this._smSrsCount;
       let pathResult = null;
       if (isCompleted && typeof Home !== 'undefined' && Home.onExerciseCompleted) {
-        pathResult = Home.onExerciseCompleted(this.type);
+        pathResult = Home.onExerciseCompleted(this.type, this._startOpts);
         if (pathResult && pathResult.cycleCompleted) {
           sessionPayload.combo_bonus = Math.min(15, (sessionPayload.combo_bonus || 0) + (pathResult.bonusXp || 15));
         }
@@ -163,6 +163,7 @@ const Exercise = {
   showResult(extra='') {
     this._completed = true;
     this.clearTimers();
+    document.querySelectorAll('.fx-combo-pill').forEach(el => el.remove());
     if (this.sqTimeout) { clearTimeout(this.sqTimeout); this.sqTimeout = null; }
     if (this.srTimer) { clearInterval(this.srTimer); this.srTimer = null; }
     if (this.srAnswerTimeout) { clearTimeout(this.srAnswerTimeout); this.srAnswerTimeout = null; }

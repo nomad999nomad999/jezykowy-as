@@ -37,7 +37,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
 <div id="splash" class="splash">
   <div class="splash-logo">🃏</div>
   <h1 class="splash-title">Językowy AS</h1>
-  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.24 build-v44</span></p>
+  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.27 build-v45</span></p>
   <p class="splash-sub" style="margin-top:4px">Inteligentna nauka angielskiego</p>
   <div class="spinner" style="margin-top:16px"></div>
 </div>
@@ -57,7 +57,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
       <button class="btn btn-outline" style="margin-top:6px" onclick="document.getElementById('newAccountForm').classList.add('hidden')">Anuluj</button>
     </div>
     <button id="pickerInstallBtn" class="btn btn-outline hidden" style="margin-top:14px;width:100%" onclick="window.installPWA && window.installPWA()">📲 Zainstaluj na telefonie</button>
-    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.24 build-v44 (PWA)</strong></div>
+    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.27 build-v45 (PWA)</strong></div>
   </div>
 </div>
 
@@ -151,50 +151,20 @@ window.addEventListener('beforeinstallprompt', function(e) {
         <div class="adi-msg" id="adiHomeMsg" style="margin-top:10px">🃏 <em>Adi jest ciekawy ile nauczysz się dzisiaj!</em></div>
       </div>
 
-      <!-- 7-Day Streak Tracker -->
-      <div class="streak-tracker-card" id="homeStreakTracker">
-        <div class="stk-hdr">
-          <div class="stk-title">🔥 Seria: <strong id="streakCount">0</strong> dni z rzędu</div>
-          <div class="stk-status-badge status-warning" id="streakTodayStatus">⚡ Sprawdzanie aktywności...</div>
-        </div>
-        <div class="stk-days-grid" id="streakDaysGrid">
-          <!-- Render 7 day pills: Mon - Sun -->
-        </div>
-      </div>
-
-      <!-- Karta Supermocy (Wykres kołowy + Poziom) -->
-      <div class="home-card superpower-progress-card" onclick="Home.openSuperpowerModal()" style="cursor: pointer;" title="Kliknij, aby zobaczyć szczegóły supermocy">
-        <div class="sp-layout">
-          <div class="vocab-ring-wrap large">
-            <svg class="vocab-ring" viewBox="0 0 36 36">
-              <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-              <path class="ring-fill sp-ring" id="ringProgressFill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-            </svg>
-            <div class="ring-text large" id="ringProgressText">0%</div>
-          </div>
-          <div class="sp-info">
-            <div class="sp-badge">BIEŻĄCY POZIOM (kliknij, aby sprawdzić 🔍)</div>
-            <div class="sp-rank" id="spRank">Początkujący</div>
-            <div class="sp-power" id="spPower">Sklasyfikuj pierwsze słowa, aby odblokować supermoc!</div>
-            <div class="sp-next-milestone" id="spNextMilestone">Następny cel: Odkrywca (0/100 słów)</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Ścieżka Dnia (Przewodnik w cyklach jak Duolingo / LogicLike) -->
+      <!-- Wężowata Mapa Nauki w stylu Duolingo (Mikro-Lekcje ~2 min) -->
       <div class="daily-path-card" id="dailyPathCard">
         <div class="dp-hdr">
           <div class="dp-hdr-left">
-            <span class="dp-badge" id="dpCycleBadge">🗺️ ŚCIEŻKA DNIA • CYKL #1</span>
-            <div class="dp-title" id="macTitle">⚡ Trening Dnia</div>
+            <span class="dp-badge" id="dpCycleBadge">🗺️ ROZDZIAŁ • CYKL #1</span>
+            <div class="dp-title" id="macTitle">🧠 Rozgrzewka &amp; SRS</div>
           </div>
-          <button type="button" class="dp-shuffle-btn" id="dpShuffleBtn" onclick="Home.rerollDailyPathStep(event)" title="Wylosuj inne ćwiczenie dla tego kroku">↻ Zmień</button>
+          <button type="button" class="dp-shuffle-btn" id="dpShuffleBtn" onclick="Home.rerollDailyPathStep(event)" title="Zmień profil tej mikro-lekcji">↻ Zmień</button>
         </div>
-        <div class="dp-track" id="dpTrack"></div>
-        <div class="dp-sub" id="macSubtitle">Krok 1/5 • Automatycznie dobrane szybkie ćwiczenia</div>
+        <div class="dp-sub" id="macSubtitle">Lekcja 1/5 • Krótkie mieszane zadania (~2 min)</div>
+        <div id="dpTrack"></div>
         <button type="button" class="dp-cta-btn" id="mainActionCard" onclick="Home.startNextAction()">
           <span class="dp-cta-main" id="dpCtaText">▶ Kontynuuj</span>
-          <span class="dp-cta-meta" id="macProgressInfo">+15 XP za ukończenie cyklu</span>
+          <span class="dp-cta-meta" id="macProgressInfo">~2 min • +15 XP za cały cykl</span>
         </button>
       </div>
 
@@ -202,7 +172,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
       <div class="home-quick-pills">
         <button class="home-quick-pill" onclick="Exercise.start('srs')">🧠 Powtórki <span id="homeQuickSrsCount"></span></button>
         <button class="home-quick-pill" onclick="UI.goTo('classify')">📖 Nowe słowa</button>
-        <button class="home-quick-pill" onclick="Exercise.start('debate_it')">⚖️ Debata AI</button>
+        <button class="home-quick-pill" onclick="UI.goTo('exercises')">🏋️ Ćwiczenia</button>
       </div>
 
       <!-- Sugerowane awanse słów (po potwierdzeniu użytkownika) -->
@@ -219,100 +189,106 @@ window.addEventListener('beforeinstallprompt', function(e) {
         </div>
       </div>
 
-      <!-- Wyzwania Tygodnia -->
-      <div class="stats-section-card" id="homeWeeklySection" style="margin-top:16px;background:linear-gradient(135deg, rgba(245, 158, 11, 0.06), rgba(168, 85, 247, 0.06));border:1px solid rgba(245, 158, 11, 0.3)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <h3 class="stats-section-title" style="margin:0">🏅 Wyzwania Tygodnia</h3>
-          <span id="homeWeeklyBadge" style="font-size:12px;color:var(--amber);font-weight:600">Odświeżają się co poniedziałek</span>
-        </div>
-        <div id="homeWeeklyList">
-          <p style="text-align:center;color:var(--text3);font-size:13px">Ładowanie wyzwań tygodnia…</p>
-        </div>
-      </div>
+      <!-- Zwijana sekcja dodatkowych statystyk dla maksymalnej przejrzystości ekranu głównego -->
+      <button type="button" class="btn btn-outline home-more-stats-btn" id="homeMoreStatsBtn" onclick="Home.toggleMoreStats()">
+        <span>📊 Seria 7 dni, wyzwania tygodnia i statystyki</span>
+        <span id="homeMoreStatsArrow">▼</span>
+      </button>
 
-      <!-- Dzienny Postęp XP -->
-      <div class="stats-section-card" id="homeActivitySection" style="margin-top:16px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <h3 class="stats-section-title" style="margin:0">📅 Dzienny Postęp XP (7 dni)</h3>
-          <span style="font-size:12px;color:var(--green);font-weight:600" id="homeTodayXp">Dzisiaj: +0 XP</span>
+      <div id="homeMoreStatsBody" class="hidden">
+        <!-- 7-Day Streak Tracker -->
+        <div class="streak-tracker-card" id="homeStreakTracker">
+          <div class="stk-hdr">
+            <div class="stk-title">🔥 Seria: <strong id="streakCount">0</strong> dni z rzędu</div>
+            <div class="stk-status-badge status-warning" id="streakTodayStatus">⚡ Sprawdzanie aktywności...</div>
+          </div>
+          <div class="stk-days-grid" id="streakDaysGrid"></div>
         </div>
-        <div id="homeActivityHistory" class="activity-history">
-          <p style="text-align:center;color:var(--text3);font-size:13px">Ładowanie wykresu…</p>
-        </div>
-      </div>
 
-      <!-- Mój słownik + zadowolenie Adiego -->
-      <div class="home-card visual-progress-card">
-        <div class="home-card-hdr">
-          <span class="home-card-title">📊 Twój postęp słownika</span>
-          <span class="home-card-badge" id="homeTotalWords">0 sklasyfikowanych</span>
-        </div>
-        
-        <div class="progress-columns-container">
-          <div class="progress-column-wrapper">
-            <div class="progress-column col-znam" id="colZnam" style="height: 0%">
-              <span class="col-value" id="valZnam">0</span>
+        <!-- Karta Supermocy (Wykres kołowy + Poziom) -->
+        <div class="home-card superpower-progress-card" onclick="Home.openSuperpowerModal()" style="cursor: pointer;" title="Kliknij, aby zobaczyć szczegóły supermocy">
+          <div class="sp-layout">
+            <div class="vocab-ring-wrap large">
+              <svg class="vocab-ring" viewBox="0 0 36 36">
+                <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path class="ring-fill sp-ring" id="ringProgressFill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              </svg>
+              <div class="ring-text large" id="ringProgressText">0%</div>
             </div>
-            <span class="col-label">✅ Znam</span>
-          </div>
-          
-          <div class="progress-column-wrapper">
-            <div class="progress-column col-troche" id="colTroche" style="height: 0%">
-              <span class="col-value" id="valTroche">0</span>
+            <div class="sp-info">
+              <div class="sp-badge">BIEŻĄCY POZIOM (kliknij, aby sprawdzić 🔍)</div>
+              <div class="sp-rank" id="spRank">Początkujący</div>
+              <div class="sp-power" id="spPower">Sklasyfikuj pierwsze słowa, aby odblokować supermoc!</div>
+              <div class="sp-next-milestone" id="spNextMilestone">Następny cel: Odkrywca (0/100 słów)</div>
             </div>
-            <span class="col-label">⚠️ Trochę</span>
           </div>
-          
-          <div class="progress-column-wrapper">
-            <div class="progress-column col-nie" id="colNie" style="height: 0%">
-              <span class="col-value" id="valNie">0</span>
+        </div>
+
+        <!-- Wyzwania Tygodnia -->
+        <div class="stats-section-card" id="homeWeeklySection" style="margin-top:12px;background:linear-gradient(135deg, rgba(245, 158, 11, 0.06), rgba(168, 85, 247, 0.06));border:1px solid rgba(245, 158, 11, 0.3)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 class="stats-section-title" style="margin:0">🏅 Wyzwania Tygodnia</h3>
+            <span id="homeWeeklyBadge" style="font-size:12px;color:var(--amber);font-weight:600">Odświeżają się co poniedziałek</span>
+          </div>
+          <div id="homeWeeklyList">
+            <p style="text-align:center;color:var(--text3);font-size:13px">Ładowanie wyzwań tygodnia…</p>
+          </div>
+        </div>
+
+        <!-- Dzienny Postęp XP -->
+        <div class="stats-section-card" id="homeActivitySection" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 class="stats-section-title" style="margin:0">📅 Dzienny Postęp XP (7 dni)</h3>
+            <span style="font-size:12px;color:var(--green);font-weight:600" id="homeTodayXp">Dzisiaj: +0 XP</span>
+          </div>
+          <div id="homeActivityHistory" class="activity-history">
+            <p style="text-align:center;color:var(--text3);font-size:13px">Ładowanie wykresu…</p>
+          </div>
+        </div>
+
+        <!-- Mój słownik + zadowolenie Adiego -->
+        <div class="home-card visual-progress-card" style="margin-top:12px">
+          <div class="home-card-hdr">
+            <span class="home-card-title">📊 Twój postęp słownika</span>
+            <span class="home-card-badge" id="homeTotalWords">0 sklasyfikowanych</span>
+          </div>
+          <div class="progress-columns-container">
+            <div class="progress-column-wrapper">
+              <div class="progress-column col-znam" id="colZnam" style="height: 0%">
+                <span class="col-value" id="valZnam">0</span>
+              </div>
+              <span class="col-label">✅ Znam</span>
             </div>
-            <span class="col-label">❌ Nie znam</span>
+            <div class="progress-column-wrapper">
+              <div class="progress-column col-troche" id="colTroche" style="height: 0%">
+                <span class="col-value" id="valTroche">0</span>
+              </div>
+              <span class="col-label">⚠️ Trochę</span>
+            </div>
+            <div class="progress-column-wrapper">
+              <div class="progress-column col-nie" id="colNie" style="height: 0%">
+                <span class="col-value" id="valNie">0</span>
+              </div>
+              <span class="col-label">❌ Nie znam</span>
+            </div>
+          </div>
+          <div class="adi-satisfaction" id="adiSatisfaction" style="margin-top: 16px;">
+            <span class="adi-sat-emoji" id="adiSatEmoji">🃏</span>
+            <div class="adi-sat-body">
+              <div class="adi-sat-title" id="adiSatTitle">Adi ocenia dzisiejszą pracę…</div>
+              <div class="adi-sat-sub" id="adiSatSub">Zacznij klasyfikować słowa!</div>
+            </div>
           </div>
         </div>
-        
-        <!-- Adi satisfaction -->
-        <div class="adi-satisfaction" id="adiSatisfaction" style="margin-top: 16px;">
-          <span class="adi-sat-emoji" id="adiSatEmoji">🃏</span>
-          <div class="adi-sat-body">
-            <div class="adi-sat-title" id="adiSatTitle">Adi ocenia dzisiejszą pracę…</div>
-            <div class="adi-sat-sub" id="adiSatSub">Zacznij klasyfikować słowa!</div>
+
+        <!-- COCA Supermoc Info -->
+        <div class="home-card">
+          <div class="home-card-hdr" onclick="Home.toggleLevels()" style="cursor:pointer">
+            <span class="home-card-title">🚀 Twoja Supermoc</span>
+            <span id="homeLevelToggle" style="color:var(--text3);font-size:13px">▼ rozwiń</span>
           </div>
+          <div id="homeLevels" class="home-levels hidden"></div>
         </div>
-      </div>
-
-      <!-- Szybki start -->
-      <div class="home-card">
-        <div class="home-card-hdr"><span class="home-card-title">⚡ Szybki start</span></div>
-        <div class="home-quick-grid">
-          <button class="home-quick-btn" onclick="UI.goTo('classify')">
-            <span class="hq-icon">📖</span><span class="hq-label">Nowe słowa</span>
-          </button>
-          <button class="home-quick-btn" onclick="Exercise.start('super_quiz')">
-            <span class="hq-icon">🏆</span><span class="hq-label">Super-Quiz</span>
-          </button>
-          <button class="home-quick-btn" onclick="Exercise.start('srs')">
-            <span class="hq-icon">🧠</span><span class="hq-label">Powtórka <span id="homeSRSCount" class="hq-badge hidden"></span></span>
-          </button>
-          <button class="home-quick-btn" onclick="Exercise.start('speed_round')">
-            <span class="hq-icon">⚡</span><span class="hq-label">Speed Round</span>
-          </button>
-          <button class="home-quick-btn" onclick="Exercise.start('quick_challenge')" style="grid-column: span 2; background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(245, 158, 11, 0.15)); border-color: rgba(239, 68, 68, 0.4);">
-            <span class="hq-icon">⏱️</span><span class="hq-label" style="font-weight:900">Szybkie Wyzwanie (Arcade)</span>
-          </button>
-          <button class="home-quick-btn" onclick="Exercise.start('voice_coach')" style="grid-column: span 2; background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15)); border-color: rgba(99,102,241,0.4); margin-top: 8px;">
-            <span class="hq-icon">🎙️</span><span class="hq-label" style="font-weight:900;">Trener Wymowy AI (Voice Coach)</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- COCA Supermoc Info -->
-      <div class="home-card">
-        <div class="home-card-hdr" onclick="Home.toggleLevels()" style="cursor:pointer">
-          <span class="home-card-title">🚀 Twoja Supermoc</span>
-          <span id="homeLevelToggle" style="color:var(--text3);font-size:13px">▼ rozwiń</span>
-        </div>
-        <div id="homeLevels" class="home-levels hidden"></div>
       </div>
 
     </section>
@@ -788,7 +764,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center">
       <span>Ustawienia są zapisywane lokalnie w pamięci przeglądarki.</span>
-      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.24 build-v44</span>
+      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.27 build-v45</span>
     </div>
   </div>
 </div>

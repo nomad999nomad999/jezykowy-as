@@ -124,7 +124,7 @@ var Home = window.Home || {
     const adiEl = document.getElementById('adiHomeMsg');
     if (adiEl) adiEl.innerHTML = `🃏 <em>${adiMsg}</em>`;
     const greetEl = document.getElementById('adiGreeting');
-    if (greetEl) greetEl.textContent = hour < 12 ? 'Dzień dobry! Gotowy na naukę?' : hour < 18 ? 'Dobry wieczór! Uczymy się?' : 'Dobry wieczór! Czas na trening!';
+    if (greetEl) greetEl.textContent = hour < 12 ? 'Dzień dobry! Gotowy na naukę?' : hour < 18 ? 'Miłego popołudnia! Uczymy się?' : 'Dobry wieczór! Czas na trening!';
 
     const nameEl = document.getElementById('homeUsername');
     if (nameEl) nameEl.textContent = Session.username || user.username || 'Kursant';
@@ -137,8 +137,15 @@ var Home = window.Home || {
       if (streakBadge) streakBadge.textContent = '🔥 ' + streakVal;
 
       // Streak
+      const strVal = stats.streak?.current_streak || 0;
       const strEl = document.getElementById('homeStreak');
-      if (strEl) strEl.textContent = stats.streak?.current_streak || 0;
+      if (strEl) {
+        strEl.textContent = strVal;
+        const pill = strEl.parentElement;
+        if (pill && pill.classList.contains('home-streak-pill')) {
+          pill.innerHTML = `🔥 <span id="homeStreak">${strVal}</span> ${strVal === 1 ? 'dzień' : 'dni'}`;
+        }
+      }
       // XP bar
       const xp = stats.xp || 0;
       const lvl = stats.level || 1;
@@ -338,22 +345,21 @@ var Home = window.Home || {
       if (quickSrsCount) quickSrsCount.textContent = srsCount > 0 ? `(${srsCount})` : '';
       this.renderDailyPath(total, srsCount);
 
-      // Adi satisfaction based on today's activity
+      // Adi satisfaction based on today's activity (both classified words and exercise XP)
       const todayCls = stats.today_classified || 0;
-      const s0 = 'Sklasyfikuj pierwsze słowa albo ćwicz!';
-      const s1 = 'Adi widzi ' + todayCls + ' słów — może trochę więcej?';
-      const s2 = todayCls + ' słów dziś — dobry wynik!';
-      const s3 = todayCls + ' słów w jednej sesji — świetnie!';
-      const s4 = todayCls + ' słów! Jesteś niesamowity!';
-      const satData = todayCls === 0
-        ? { e:'😴', t:'Adi czeka aż zaczniesz…', s: s0 }
-        : todayCls < 5
-        ? { e:'🙂', t:'Niezły start!', s: s1 }
-        : todayCls < 15
-        ? { e:'😊', t:'Adi jest zadowolony z Twojej pracy!', s: s2 }
-        : todayCls < 30
-        ? { e:'😄', t:'Adi jest pod wrażeniem!', s: s3 }
-        : { e:'🤩', t:'Adi jest zachwycony!', s: s4 };
+      const todayXpVal = this._todayXp || 0;
+      let satData;
+      if (todayCls === 0 && todayXpVal === 0) {
+        satData = { e:'😴', t:'Adi czeka aż zaczniesz…', s:'Zrób pierwszą lekcję albo sklasyfikuj kilka słów!' };
+      } else if (todayCls >= 30 || todayXpVal >= 150) {
+        satData = { e:'🤩', t:'Adi jest zachwycony!', s:`Świetny dzień! ${todayXpVal} XP i ${todayCls} nowych słów.` };
+      } else if (todayCls >= 15 || todayXpVal >= 80) {
+        satData = { e:'😄', t:'Adi jest pod wrażeniem!', s:`Bardzo mocny trening dzisiaj (+${todayXpVal} XP)!` };
+      } else if (todayCls >= 5 || todayXpVal >= 30) {
+        satData = { e:'😊', t:'Adi jest zadowolony z Twojej pracy!', s:`Dobra passa dzisiaj (+${todayXpVal} XP)!` };
+      } else {
+        satData = { e:'🙂', t:'Niezły start!', s:`Masz już dziś +${todayXpVal} XP — idź za ciosem!` };
+      }
       if (el('adiSatEmoji')) el('adiSatEmoji').textContent = satData.e;
       if (el('adiSatTitle')) el('adiSatTitle').textContent = satData.t;
       if (el('adiSatSub'))   el('adiSatSub').textContent   = satData.s;
@@ -448,56 +454,49 @@ var Home = window.Home || {
   },
 
   DAILY_PATH_POOL: [
-    { type: 'srs',              label: 'Powtórka SRS',   short: 'SRS',    icon: '🧠', desc: 'Inteligentne powtórki SM-2' },
-    { type: 'super_quiz',       label: 'Super-Quiz',     short: 'Quiz',   icon: '🏆', desc: 'Fiszki + Wybór + Audio (ABCD)' },
-    { type: 'match_pairs',      label: 'Dopasuj pary',   short: 'Pary',   icon: '🔗', desc: 'Szybkie łączenie PL ↔ EN' },
-    { type: 'smart_mix',        label: 'Smart Mix',      short: 'Mix',    icon: '⚡', desc: 'SRS + Szybki Quiz w 90 s' },
-    { type: 'sentence_builder', label: 'Budowanie zdań', short: 'Zdania', icon: '🔤', desc: 'Układanie zdań z rozsypanki' },
-    { type: 'speed_round',      label: 'Speed Round',    short: 'Speed',  icon: '⏱️', desc: '60 sekund na refleks!' }
+    { preset: 'node1', type: 'smart_mix', label: 'Rozgrzewka & SRS',   short: 'Rozgrzewka', icon: '🧠', desc: 'SRS + Quiz + Audio + Mini-Pary (~2 min)' },
+    { preset: 'node2', type: 'smart_mix', label: 'Słówka w akcji',     short: 'W akcji',    icon: '⚡', desc: 'SRS + Quiz + Pary + 1 Zdanie + Pisownia' },
+    { preset: 'node3', type: 'smart_mix', label: 'Słuch i refleks',    short: 'Słuch',      icon: '🔊', desc: 'SRS + 2× Audio + Quiz + Mini-Pary' },
+    { preset: 'node4', type: 'smart_mix', label: 'Zdania i pisownia',  short: 'Zdania',     icon: '🔤', desc: 'SRS + Quiz + Pary + 1 Zdanie + Pisownia' },
+    { preset: 'node5', type: 'smart_mix', label: 'Finał cyklu',        short: 'Finał',      icon: '🏆', desc: 'Pełny miks wszystkich typów + bonus +15 XP' }
   ],
 
   _dpKey() {
     const uid = localStorage.getItem('uid') || '1';
-    return `daily_path_v1_${uid}`;
+    return `daily_path_v2_${uid}`;
   },
 
-  _generateDailyPathCycle(cycleNum, lastType = null, srsCount = 0) {
-    const pool = [...this.DAILY_PATH_POOL];
-    // Tasowanie Fisher-Yates
-    for (let i = pool.length - 1; i > 0; i--) {
+  _generateDailyPathCycle(cycleNum, lastPreset = null) {
+    const core = this.DAILY_PATH_POOL.slice(0, 4);
+    const finale = this.DAILY_PATH_POOL[4];
+    const shuffled = [...core];
+    for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    let picked = pool.slice(0, 5);
-    // Jeśli czekają powtórki SRS, upewnij się że SRS jest w tym cyklu
-    if (srsCount > 0 && !picked.some(p => p.type === 'srs')) {
-      const srsItem = this.DAILY_PATH_POOL.find(p => p.type === 'srs');
-      if (srsItem) picked[0] = srsItem;
+    if (lastPreset && shuffled[0].preset === lastPreset) {
+      [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
     }
-    // Pierwszy krok nowego cyklu nie powtarza ostatniego kroku z poprzedniego
-    if (lastType && picked[0].type === lastType) {
-      const swapIdx = picked.findIndex(p => p.type !== lastType);
-      if (swapIdx > 0) [picked[0], picked[swapIdx]] = [picked[swapIdx], picked[0]];
-    }
+    const ordered = [...shuffled, finale];
     return {
       cycle: cycleNum,
       stepIdx: 0,
-      lastType: lastType || null,
-      steps: picked.map(p => ({ type: p.type, done: false }))
+      lastPreset: lastPreset || null,
+      steps: ordered.map(p => ({ preset: p.preset, type: 'smart_mix', done: false }))
     };
   },
 
-  getDailyPathState(srsCount = 0) {
+  getDailyPathState() {
     try {
       const raw = localStorage.getItem(this._dpKey());
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.steps) && parsed.steps.length === 5 && typeof parsed.stepIdx === 'number') {
+        if (parsed && Array.isArray(parsed.steps) && parsed.steps.length === 5 && parsed.steps[0].preset) {
           return parsed;
         }
       }
     } catch (_) {}
-    const fresh = this._generateDailyPathCycle(1, null, srsCount);
+    const fresh = this._generateDailyPathCycle(1, null);
     this._saveDailyPathState(fresh);
     return fresh;
   },
@@ -506,8 +505,8 @@ var Home = window.Home || {
     try { localStorage.setItem(this._dpKey(), JSON.stringify(state)); } catch (_) {}
   },
 
-  _getPoolMeta(type) {
-    return this.DAILY_PATH_POOL.find(p => p.type === type) || this.DAILY_PATH_POOL[1];
+  _getPoolMeta(preset) {
+    return this.DAILY_PATH_POOL.find(p => p.preset === preset) || this.DAILY_PATH_POOL[0];
   },
 
   renderDailyPath(totalClassified, srsCount) {
@@ -523,7 +522,7 @@ var Home = window.Home || {
     if (totalClassified < 5) {
       if (badge) badge.textContent = '🚀 START NAUKI';
       if (title) title.textContent = 'Poznaj pierwsze słowa';
-      if (sub) sub.textContent = `Sklasyfikuj pierwsze 5 słów COCA, aby odblokować Ścieżkę Dnia (${totalClassified}/5)`;
+      if (sub) sub.textContent = `Sklasyfikuj pierwsze 5 słów COCA, aby odblokować Mapę Nauki (${totalClassified}/5)`;
       if (track) track.innerHTML = '';
       if (ctaText) ctaText.textContent = '▶ Zacznij klasyfikację';
       if (meta) meta.textContent = `Sklasyfikowano: ${totalClassified} / 3000`;
@@ -532,71 +531,90 @@ var Home = window.Home || {
     }
 
     if (shuffleBtn) shuffleBtn.classList.remove('hidden');
-    const st = this.getDailyPathState(srsCount);
+    const st = this.getDailyPathState();
     const activeIdx = Math.min(st.stepIdx, st.steps.length - 1);
     const activeStep = st.steps[activeIdx];
-    const activeMeta = this._getPoolMeta(activeStep.type);
+    const activeMeta = this._getPoolMeta(activeStep.preset);
 
-    if (badge) badge.textContent = `🗺️ ŚCIEŻKA DNIA • CYKL #${st.cycle}`;
+    if (badge) badge.textContent = `🗺️ ROZDZIAŁ • CYKL #${st.cycle}`;
     if (title) title.textContent = `${activeMeta.icon} ${activeMeta.label}`;
     if (sub) {
-      const srsHint = (activeStep.type === 'srs' && srsCount > 0) ? ` (${srsCount} czeka)` : '';
-      sub.textContent = `Krok ${activeIdx + 1}/${st.steps.length} • ${activeMeta.desc}${srsHint}`;
+      const srsHint = srsCount > 0 ? ` • ${srsCount} SRS czeka` : '';
+      sub.textContent = `Lekcja ${activeIdx + 1}/${st.steps.length} • ${activeMeta.desc}${srsHint}`;
     }
     if (ctaText) ctaText.textContent = `▶ Kontynuuj: ${activeMeta.label}`;
     if (meta) {
       const left = st.steps.length - activeIdx;
-      meta.textContent = left === 1 ? 'Ostatni krok cyklu • +15 XP bonus 🎁' : `Pozostało ${left} kroków do bonusu +15 XP`;
+      meta.textContent = left === 1
+        ? 'Ostatnia lekcja cyklu • Skrzynka +15 XP 🎁'
+        : `~2 min • Pozostało ${left} lekcji do bonusu +15 XP`;
     }
 
+    // Pionowa, wężowata mapa jak w Duolingo (zygzak S)
     if (track) {
-      const pct = Math.round((activeIdx / (st.steps.length - 1)) * 100);
-      const nodesHtml = st.steps.map((s, idx) => {
-        const m = this._getPoolMeta(s.type);
+      const offsets = [0, 56, 82, 24, -42];
+      const rowsHtml = st.steps.map((s, idx) => {
+        const m = this._getPoolMeta(s.preset);
         const cls = s.done ? 'done' : idx === activeIdx ? 'active' : 'upcoming';
         const iconTxt = s.done ? '✓' : m.icon;
         const clickAttr = idx === activeIdx ? 'onclick="Home.startNextAction()"' : '';
+        const bubbleHtml = idx === activeIdx
+          ? `<div class="dp-bubble">${activeIdx === 0 ? 'START' : 'KONTYNUUJ'}</div>`
+          : '';
+        const offsetPx = offsets[idx] || 0;
+        const connector = idx < st.steps.length - 1
+          ? `<div class="dp-snake-conn ${s.done ? 'done' : ''}"></div>`
+          : '';
         return `
-          <div class="dp-node-wrap ${cls}" ${clickAttr} title="${m.label}">
-            <div class="dp-node">${iconTxt}</div>
-            <div class="dp-node-lbl">${m.short}</div>
-          </div>`;
+          <div class="dp-snake-row" style="--dp-x:${offsetPx}px">
+            <div class="dp-snake-item ${cls}" ${clickAttr} title="${m.label} — ${m.desc}">
+              ${bubbleHtml}
+              <div class="dp-snake-node">${iconTxt}</div>
+              <div class="dp-snake-lbl">${m.short}</div>
+            </div>
+          </div>
+          ${connector}`;
       }).join('');
+
+      const chestDone = st.stepIdx >= st.steps.length;
       track.innerHTML = `
-        <div class="dp-line-bg"><div class="dp-line-fill" style="width:${pct}%"></div></div>
-        ${nodesHtml}`;
+        <div class="dp-snake">
+          ${rowsHtml}
+          <div class="dp-snake-chest ${chestDone ? 'done' : ''}">
+            <span>🎁</span>
+            <small>Skrzynka cyklu • +15 XP</small>
+          </div>
+        </div>`;
     }
   },
 
   rerollDailyPathStep(ev) {
     if (ev) { ev.stopPropagation(); ev.preventDefault(); }
-    const st = this.getDailyPathState(this._srsCount || 0);
+    const st = this.getDailyPathState();
     const idx = Math.min(st.stepIdx, st.steps.length - 1);
-    const curType = st.steps[idx].type;
-    const usedTypes = new Set(st.steps.map(s => s.type));
-    const unused = this.DAILY_PATH_POOL.filter(p => !usedTypes.has(p.type));
-    const candidates = unused.length > 0 ? unused : this.DAILY_PATH_POOL.filter(p => p.type !== curType);
-    if (!candidates.length) return;
+    const curPreset = st.steps[idx].preset;
+    const candidates = this.DAILY_PATH_POOL.filter(p => p.preset !== curPreset);
     const picked = candidates[Math.floor(Math.random() * candidates.length)];
-    st.steps[idx] = { type: picked.type, done: false };
+    st.steps[idx] = { preset: picked.preset, type: 'smart_mix', done: false };
     this._saveDailyPathState(st);
     this.renderDailyPath(this._totalClassified || 5, this._srsCount || 0);
   },
 
-  onExerciseCompleted(exType) {
+  onExerciseCompleted(exType, startOpts = null) {
+    if (exType !== 'smart_mix') return null;
     if ((this._totalClassified || 0) < 5 && !localStorage.getItem(this._dpKey())) return null;
-    const st = this.getDailyPathState(this._srsCount || 0);
+    const st = this.getDailyPathState();
     const idx = Math.min(st.stepIdx, st.steps.length - 1);
     const cur = st.steps[idx];
-    if (!cur || cur.type !== exType) return null;
+    if (!cur) return null;
 
     cur.done = true;
     st.stepIdx = idx + 1;
-    st.lastType = exType;
+    st.lastPreset = cur.preset;
 
     if (st.stepIdx >= st.steps.length) {
       const finishedCycle = st.cycle;
-      const nextCycle = this._generateDailyPathCycle(finishedCycle + 1, exType, this._srsCount || 0);
+      const nextCycle = this._generateDailyPathCycle(finishedCycle + 1, cur.preset);
       this._saveDailyPathState(nextCycle);
       return { stepCompleted: true, cycleCompleted: true, cycleNum: finishedCycle, bonusXp: 15 };
     }
@@ -604,13 +622,27 @@ var Home = window.Home || {
     return { stepCompleted: true, cycleCompleted: false, cycleNum: st.cycle, stepIdx: st.stepIdx };
   },
 
+  toggleMoreStats() {
+    const body = document.getElementById('homeMoreStatsBody');
+    const arrow = document.getElementById('homeMoreStatsArrow');
+    if (!body) return;
+    const isHidden = body.classList.toggle('hidden');
+    if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
+  },
+
   startNextAction() {
     if ((this._totalClassified || 0) < 5) {
       UI.goTo('classify');
     } else {
-      const st = this.getDailyPathState(this._srsCount || 0);
-      const step = st.steps[Math.min(st.stepIdx, st.steps.length - 1)];
-      Exercise.start(step ? step.type : 'smart_mix');
+      const st = this.getDailyPathState();
+      const idx = Math.min(st.stepIdx, st.steps.length - 1);
+      const step = st.steps[idx];
+      const meta = this._getPoolMeta(step ? step.preset : 'node1');
+      Exercise.start('smart_mix', {
+        preset: meta.preset,
+        title: `${meta.icon} ${meta.label}`,
+        pathStepIdx: idx
+      });
     }
   },
 

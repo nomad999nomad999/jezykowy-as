@@ -3013,5 +3013,152 @@ html, body {
   color: rgba(255, 255, 255, 0.88);
 }
 
+/* ── Pionowa, wężowata Mapa Duolingo (zygzak S) ── */
+.dp-snake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 0 12px;
+  gap: 0;
+}
+.dp-snake-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  transform: translateX(var(--dp-x, 0px));
+}
+.dp-snake-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.dp-snake-item.active {
+  cursor: pointer;
+  margin-top: 20px;
+}
+
+.dp-bubble {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #15803d;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  animation: dpFloat 1.8s ease-in-out infinite;
+  z-index: 3;
+}
+.dp-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #ffffff;
+}
+@keyframes dpFloat {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -5px); }
+}
+
+.dp-snake-node {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 900;
+  background: #1c2445;
+  border: 3px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 6px 0 #0d1226, 0 10px 20px rgba(0, 0, 0, 0.28);
+  color: #cbd5e1;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.dp-snake-item.done .dp-snake-node {
+  background: linear-gradient(145deg, #22c55e, #16a34a);
+  border-color: #86efac;
+  box-shadow: 0 6px 0 #15803d, 0 8px 18px rgba(34, 197, 94, 0.32);
+  color: #ffffff;
+  font-size: 26px;
+}
+.dp-snake-item.active .dp-snake-node {
+  width: 68px;
+  height: 68px;
+  font-size: 28px;
+  background: linear-gradient(145deg, #22c55e, #10b981);
+  border: 3.5px solid #dcfce7;
+  box-shadow: 0 7px 0 #15803d, 0 0 0 8px rgba(34, 197, 94, 0.2);
+  color: #ffffff;
+  animation: dpActiveGlow 2s infinite;
+}
+.dp-snake-item.active:active .dp-snake-node {
+  transform: translateY(4px);
+  box-shadow: 0 3px 0 #15803d, 0 0 0 6px rgba(34, 197, 94, 0.25);
+}
+.dp-snake-item.upcoming .dp-snake-node {
+  opacity: 0.58;
+}
+@keyframes dpActiveGlow {
+  0%, 100% { box-shadow: 0 7px 0 #15803d, 0 0 0 6px rgba(34, 197, 94, 0.22); }
+  50% { box-shadow: 0 7px 0 #15803d, 0 0 0 12px rgba(34, 197, 94, 0.08); }
+}
+
+.dp-snake-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text3);
+}
+.dp-snake-item.active .dp-snake-lbl { color: #ffffff; font-weight: 800; }
+.dp-snake-item.done .dp-snake-lbl { color: #86efac; }
+
+.dp-snake-conn {
+  width: 4px;
+  height: 18px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 2px 0;
+}
+.dp-snake-conn.done {
+  background: linear-gradient(180deg, #22c55e, #38bdf8);
+}
+
+.dp-snake-chest {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  color: #fcd34d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.home-more-stats-btn {
+  width: 100%;
+  margin: 14px 0 10px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  border-style: dashed;
+}
+
 
 
