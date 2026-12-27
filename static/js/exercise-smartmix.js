@@ -182,7 +182,15 @@ Object.assign(Exercise, {
 
     const step = this._smSteps[this.idx];
     const pct = Math.round((this.idx / this._smSteps.length) * 100);
-    const tagMap = {
+    const isLight = ['light', 'aurora'].includes(document.documentElement.dataset.theme);
+    const tagMap = isLight ? {
+      srs:      { txt: '🧠 Powtórka SRS',  bg: '#ede9fe', col: '#5b21b6' },
+      quiz:     { txt: '⚡ Szybki Quiz',    bg: '#dcfce7', col: '#15803d' },
+      audio:    { txt: '🔊 Ze słuchu',      bg: '#dbeafe', col: '#1d4ed8' },
+      pairs:    { txt: '🔗 Mini-Pary',      bg: '#fef3c7', col: '#b45309' },
+      sentence: { txt: '🔤 Ułóż zdanie',    bg: '#fce7f3', col: '#be185d' },
+      typing:   { txt: '✍️ Wpisz słowo',    bg: '#cffafe', col: '#0e7490' }
+    } : {
       srs:      { txt: '🧠 Powtórka SRS',  bg: 'rgba(139,92,246,0.2)',  col: '#c4b5fd' },
       quiz:     { txt: '⚡ Szybki Quiz',    bg: 'rgba(16,185,129,0.2)',  col: '#34d399' },
       audio:    { txt: '🔊 Ze słuchu',      bg: 'rgba(59,130,246,0.2)',  col: '#93c5fd' },
@@ -191,7 +199,7 @@ Object.assign(Exercise, {
       typing:   { txt: '✍️ Wpisz słowo',    bg: 'rgba(6,182,212,0.2)',   col: '#67e8f9' }
     };
     const tag = step.isReview
-      ? { txt: '🔁 Poprawa błędu', bg: 'rgba(239,68,68,0.22)', col: '#fca5a5' }
+      ? (isLight ? { txt: '🔁 Poprawa błędu', bg: '#fee2e2', col: '#b91c1c' } : { txt: '🔁 Poprawa błędu', bg: 'rgba(239,68,68,0.22)', col: '#fca5a5' })
       : (tagMap[step.kind] || tagMap.quiz);
 
     const headerBar = `

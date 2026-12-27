@@ -3160,5 +3160,455 @@ html, body {
   border-style: dashed;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   NOWE JASNE MOTYWY: ANTIGRAVITY LIGHT & NORDIC MINT (2026)
+   (Tactile Dark zostaje pod html[data-theme="dark"] bez zmian!)
+   ══════════════════════════════════════════════════════════════════ */
+html[data-theme="light"],
+html[data-theme="aurora"] {
+  --bg: #f4f6fb;
+  --bg2: #ffffff;
+  --bg3: #eef2f9;
+  --surface: #ffffff;
+  --surface2: #e2e8f0;
+  --card: #ffffff;
+  --border: rgba(15, 23, 42, 0.10);
+  --text1: #0f172a;
+  --text: #1e293b;
+  --text2: #475569;
+  --text3: #64748b;
+  --accent: #4f46e5;
+  --green: #16a34a;
+  --green-dim: rgba(22, 163, 74, 0.12);
+  --yellow: #d97706;
+  --yellow-dim: rgba(217, 119, 6, 0.12);
+  --amber: #d97706;
+  --amber-dim: rgba(217, 119, 6, 0.12);
+  --red: #dc2626;
+  --red-dim: rgba(220, 38, 38, 0.11);
+  --blue: #2563eb;
+  --blue-dim: rgba(37, 99, 235, 0.12);
+  --purple: #7c3aed;
+  --purple-dim: rgba(124, 58, 237, 0.12);
+}
+
+html[data-theme="aurora"] {
+  --bg: #eefaf5;
+  --bg3: #e3f5ee;
+  --accent: #0d9488;
+  --blue: #0284c7;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% -10%, rgba(99, 102, 241, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 32% at 92% 20%, rgba(16, 185, 129, 0.10), transparent 60%),
+    #f4f6fb !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="aurora"],
+html[data-theme="aurora"] body {
+  background:
+    radial-gradient(ellipse 85% 45% at 50% -10%, rgba(20, 184, 166, 0.18), transparent 65%),
+    radial-gradient(ellipse 55% 32% at 10% 30%, rgba(56, 189, 248, 0.12), transparent 60%),
+    #eefaf5 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .header,
+html[data-theme="aurora"] .header {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="light"] .header-title,
+html[data-theme="aurora"] .header-title {
+  background: linear-gradient(135deg, #4338ca, #0d9488);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+html[data-theme="light"] .xp-badge,
+html[data-theme="aurora"] .xp-badge {
+  background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+}
+
+html[data-theme="light"] .bottom-nav,
+html[data-theme="aurora"] .bottom-nav {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.05);
+}
+
+html[data-theme="light"] .nav-btn,
+html[data-theme="aurora"] .nav-btn {
+  color: #64748b !important;
+}
+
+html[data-theme="light"] .nav-btn.active {
+  color: #4338ca !important;
+  background: rgba(79, 70, 229, 0.10) !important;
+}
+
+html[data-theme="aurora"] .nav-btn.active {
+  color: #0f766e !important;
+  background: rgba(13, 148, 136, 0.12) !important;
+}
+
+/* Karty na jasnym tle */
+html[data-theme="light"] .home-hero-compact,
+html[data-theme="light"] .home-hero,
+html[data-theme="light"] .home-card,
+html[data-theme="light"] .stats-section-card,
+html[data-theme="light"] .streak-tracker-card,
+html[data-theme="light"] .classify-card,
+html[data-theme="light"] .picker-card,
+html[data-theme="light"] .onboarding-card,
+html[data-theme="light"] .tutorial-card,
+html[data-theme="aurora"] .home-hero-compact,
+html[data-theme="aurora"] .home-hero,
+html[data-theme="aurora"] .home-card,
+html[data-theme="aurora"] .stats-section-card,
+html[data-theme="aurora"] .streak-tracker-card,
+html[data-theme="aurora"] .classify-card,
+html[data-theme="aurora"] .picker-card,
+html[data-theme="aurora"] .onboarding-card,
+html[data-theme="aurora"] .tutorial-card {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-top-color: #ffffff !important;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .home-xp-track,
+html[data-theme="light"] .dg-track,
+html[data-theme="light"] .progress-bar-wrap,
+html[data-theme="light"] .quest-bar-wrap,
+html[data-theme="aurora"] .home-xp-track,
+html[data-theme="aurora"] .dg-track,
+html[data-theme="aurora"] .progress-bar-wrap,
+html[data-theme="aurora"] .quest-bar-wrap {
+  background: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .adi-msg,
+html[data-theme="aurora"] .adi-msg {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .daily-goal-box,
+html[data-theme="aurora"] .daily-goal-box {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+html[data-theme="light"] .dg-shop-btn,
+html[data-theme="aurora"] .dg-shop-btn {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+/* Wężowata Mapa Duolingo na jasnym tle */
+html[data-theme="light"] .daily-path-card {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(34, 197, 94, 0.14), transparent 50%),
+    radial-gradient(circle at 12% 88%, rgba(99, 102, 241, 0.13), transparent 52%),
+    #ffffff !important;
+  border: 1px solid rgba(99, 102, 241, 0.22) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="aurora"] .daily-path-card {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.16), transparent 50%),
+    radial-gradient(circle at 12% 88%, rgba(14, 165, 233, 0.14), transparent 52%),
+    #ffffff !important;
+  border: 1px solid rgba(13, 148, 136, 0.24) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-theme="light"] .dp-badge,
+html[data-theme="aurora"] .dp-badge {
+  color: #4338ca;
+  background: rgba(79, 70, 229, 0.10);
+  border-color: rgba(79, 70, 229, 0.22);
+}
+html[data-theme="aurora"] .dp-badge {
+  color: #0f766e;
+  background: rgba(13, 148, 136, 0.12);
+  border-color: rgba(13, 148, 136, 0.26);
+}
+
+html[data-theme="light"] .dp-title,
+html[data-theme="aurora"] .dp-title {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .dp-sub,
+html[data-theme="aurora"] .dp-sub {
+  color: #475569 !important;
+}
+
+html[data-theme="light"] .dp-shuffle-btn,
+html[data-theme="aurora"] .dp-shuffle-btn {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .dp-snake-node,
+html[data-theme="aurora"] .dp-snake-node {
+  background: #eef2f7;
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 0 #cbd5e1, 0 8px 16px rgba(15, 23, 42, 0.08);
+  color: #334155;
+}
+html[data-theme="light"] .dp-snake-item.upcoming .dp-snake-node,
+html[data-theme="aurora"] .dp-snake-item.upcoming .dp-snake-node {
+  opacity: 0.85;
+}
+html[data-theme="light"] .dp-snake-item.active .dp-snake-lbl,
+html[data-theme="aurora"] .dp-snake-item.active .dp-snake-lbl {
+  color: #0f172a !important;
+}
+html[data-theme="light"] .dp-snake-item.done .dp-snake-lbl,
+html[data-theme="aurora"] .dp-snake-item.done .dp-snake-lbl {
+  color: #15803d !important;
+}
+html[data-theme="light"] .dp-snake-conn,
+html[data-theme="aurora"] .dp-snake-conn {
+  background: #cbd5e1;
+}
+html[data-theme="light"] .dp-bubble,
+html[data-theme="aurora"] .dp-bubble {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
+}
+html[data-theme="light"] .dp-bubble::after,
+html[data-theme="aurora"] .dp-bubble::after {
+  border-top-color: #0f172a;
+}
+html[data-theme="light"] .dp-snake-chest,
+html[data-theme="aurora"] .dp-snake-chest {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #b45309;
+}
+
+/* Szybkie pigułki, misje, sugestie awansów, przyciski */
+html[data-theme="light"] .home-quick-pill,
+html[data-theme="aurora"] .home-quick-pill {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  box-shadow: 0 3px 0 #cbd5e1;
+}
+
+html[data-theme="light"] .btn-outline,
+html[data-theme="aurora"] .btn-outline {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+html[data-theme="light"] .quest-card,
+html[data-theme="aurora"] .quest-card {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html[data-theme="light"] .quest-card.quest-done,
+html[data-theme="aurora"] .quest-card.quest-done {
+  background: #f0fdf4 !important;
+  border-color: #86efac !important;
+}
+
+html[data-theme="light"] .promo-sug-card,
+html[data-theme="aurora"] .promo-sug-card {
+  background: linear-gradient(135deg, #f0fdf4, #eef2ff) !important;
+  border-color: #86efac !important;
+}
+html[data-theme="light"] .promo-sug-row,
+html[data-theme="aurora"] .promo-sug-row {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+html[data-theme="light"] .promo-sug-arrow,
+html[data-theme="aurora"] .promo-sug-arrow {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+}
+
+/* Zakładka Ćwiczenia, Listy i Modale na jasnym tle */
+html[data-theme="light"] .ex-card,
+html[data-theme="aurora"] .ex-card {
+  background: #ffffff !important;
+  border: 1px solid #dbe4f0 !important;
+  box-shadow: 0 4px 0 #cbd5e1, 0 6px 16px rgba(15, 23, 42, 0.05) !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .ex-name,
+html[data-theme="aurora"] .ex-name {
+  color: #0f172a !important;
+}
+html[data-theme="light"] .ex-desc,
+html[data-theme="aurora"] .ex-desc {
+  color: #475569 !important;
+}
+
+html[data-theme="light"] .modal,
+html[data-theme="aurora"] .modal {
+  background: #f4f6fb !important;
+  color: #0f172a !important;
+}
+html[data-theme="aurora"] .modal {
+  background: #eefaf5 !important;
+}
+html[data-theme="light"] .modal-header,
+html[data-theme="aurora"] .modal-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+html[data-theme="light"] .modal-title,
+html[data-theme="light"] .modal-close,
+html[data-theme="aurora"] .modal-title,
+html[data-theme="aurora"] .modal-close {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .sq-card,
+html[data-theme="light"] .srs-card,
+html[data-theme="light"] .word-item,
+html[data-theme="light"] .shop-item-card,
+html[data-theme="light"] .mc-option,
+html[data-theme="light"] .match-item,
+html[data-theme="light"] .sb-answer-area,
+html[data-theme="light"] .sb-chip,
+html[data-theme="light"] .account-card,
+html[data-theme="aurora"] .sq-card,
+html[data-theme="aurora"] .srs-card,
+html[data-theme="aurora"] .word-item,
+html[data-theme="aurora"] .shop-item-card,
+html[data-theme="aurora"] .mc-option,
+html[data-theme="aurora"] .match-item,
+html[data-theme="aurora"] .sb-answer-area,
+html[data-theme="aurora"] .sb-chip,
+html[data-theme="aurora"] .account-card {
+  background: #ffffff !important;
+  border: 1px solid #dbe4f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 3px 0 #cbd5e1 !important;
+}
+
+html[data-theme="light"] .mc-option.correct,
+html[data-theme="aurora"] .mc-option.correct {
+  background: #dcfce7 !important;
+  border-color: #22c55e !important;
+  color: #14532d !important;
+}
+html[data-theme="light"] .mc-option.wrong,
+html[data-theme="aurora"] .mc-option.wrong {
+  background: #fee2e2 !important;
+  border-color: #ef4444 !important;
+  color: #7f1d1d !important;
+}
+html[data-theme="light"] .match-item.selected,
+html[data-theme="aurora"] .match-item.selected {
+  background: #e0e7ff !important;
+  border-color: #4f46e5 !important;
+}
+html[data-theme="light"] .match-item.matched,
+html[data-theme="aurora"] .match-item.matched {
+  background: #dcfce7 !important;
+  border-color: #22c55e !important;
+  color: #15803d !important;
+}
+
+html[data-theme="light"] .login-input,
+html[data-theme="light"] .search-input,
+html[data-theme="light"] .tab,
+html[data-theme="aurora"] .login-input,
+html[data-theme="aurora"] .search-input,
+html[data-theme="aurora"] .tab {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .tab.active,
+html[data-theme="aurora"] .tab.active {
+  background: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+  color: #ffffff !important;
+}
+html[data-theme="aurora"] .tab.active {
+  background: #0d9488 !important;
+  border-color: #0d9488 !important;
+}
+html[data-theme="light"] .tab.active *,
+html[data-theme="aurora"] .tab.active * {
+  color: #ffffff !important;
+}
+
+/* Wyrazisty kontrast słówek i przycisków wewnątrz modali ćwiczeń na jasnych motywach */
+html[data-theme="light"] .sq-word,
+html[data-theme="light"] .srs-word,
+html[data-theme="light"] .fc-word,
+html[data-theme="light"] .speed-word,
+html[data-theme="light"] .result-score,
+html[data-theme="aurora"] .sq-word,
+html[data-theme="aurora"] .srs-word,
+html[data-theme="aurora"] .fc-word,
+html[data-theme="aurora"] .speed-word,
+html[data-theme="aurora"] .result-score {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+  background: none !important;
+}
+html[data-theme="light"] .srs-translation,
+html[data-theme="light"] .result-label,
+html[data-theme="aurora"] .srs-translation,
+html[data-theme="aurora"] .result-label {
+  color: #334155 !important;
+}
+html[data-theme="light"] .sq-speak-btn,
+html[data-theme="light"] .srs-speak,
+html[data-theme="aurora"] .sq-speak-btn,
+html[data-theme="aurora"] .srs-speak {
+  background: #eef2ff !important;
+  border: 1px solid #c7d2fe !important;
+  color: #3730a3 !important;
+}
+html[data-theme="light"] .modal .btn-outline,
+html[data-theme="aurora"] .modal .btn-outline {
+  color: #1e293b !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="light"] .stk-day-pill,
+html[data-theme="aurora"] .stk-day-pill {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .splash,
+html[data-theme="light"] .login-screen {
+  background: linear-gradient(160deg, #eef2ff, #f8fafc) !important;
+}
+html[data-theme="aurora"] .splash,
+html[data-theme="aurora"] .login-screen {
+  background: linear-gradient(160deg, #dcfce7, #f0fdfa) !important;
+}
+
 
 

@@ -12,6 +12,15 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>
+(function(){
+  try {
+    var t = localStorage.getItem('app_theme') || 'light';
+    if (['light','aurora','dark'].indexOf(t) < 0) t = 'light';
+    document.documentElement.dataset.theme = t;
+    var mc = document.querySelector('meta[name="theme-color"]');
+    if (mc) mc.setAttribute('content', t === 'dark' ? '#090d1a' : t === 'aurora' ? '#eefaf5' : '#f4f6fb');
+  } catch(_) {}
+})();
 window._deferredPwaPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e) {
   e.preventDefault();
@@ -37,7 +46,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
 <div id="splash" class="splash">
   <div class="splash-logo">🃏</div>
   <h1 class="splash-title">Językowy AS</h1>
-  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.27 build-v45</span></p>
+  <p class="splash-sub" style="color:#818cf8;font-weight:600">by Adi &nbsp;•&nbsp; <span style="color:var(--text3);font-size:11px">2026.12.27 build-v46</span></p>
   <p class="splash-sub" style="margin-top:4px">Inteligentna nauka angielskiego</p>
   <div class="spinner" style="margin-top:16px"></div>
 </div>
@@ -57,7 +66,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
       <button class="btn btn-outline" style="margin-top:6px" onclick="document.getElementById('newAccountForm').classList.add('hidden')">Anuluj</button>
     </div>
     <button id="pickerInstallBtn" class="btn btn-outline hidden" style="margin-top:14px;width:100%" onclick="window.installPWA && window.installPWA()">📲 Zainstaluj na telefonie</button>
-    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.27 build-v45 (PWA)</strong></div>
+    <div style="text-align:center;margin-top:20px;font-size:11px;color:var(--text3)">Wersja aplikacji: <strong style="color:var(--green)">2026.12.27 build-v46 (PWA)</strong></div>
   </div>
 </div>
 
@@ -68,8 +77,9 @@ window.addEventListener('beforeinstallprompt', function(e) {
       <span class="streak-badge" id="streakBadge">🔥 0</span>
     </div>
     <h1 class="header-title" id="pageTitle">Językowy AS</h1>
-    <div class="header-right" id="xpBadge" style="display:flex;align-items:center;gap:8px">
+    <div class="header-right" id="xpBadge" style="display:flex;align-items:center;gap:6px">
       <span class="xp-badge" id="xpDisplay">0 XP</span>
+      <button class="icon-btn" id="themeToggleBtn" onclick="UI.cycleTheme()" title="Zmień motyw (Jasny / Miętowy / Ciemny)" style="font-size:16px">☀️</button>
       <button class="icon-btn" onclick="UI.openSettings()" title="Ustawienia" style="font-size:16px">⚙️</button>
       <button class="icon-btn" onclick="Auth.logout()" title="Wyloguj">👤</button>
     </div>
@@ -726,6 +736,14 @@ window.addEventListener('beforeinstallprompt', function(e) {
         <input type="checkbox" id="settingsSfxEnabled" style="width:20px;height:20px;cursor:pointer">
         <label for="settingsSfxEnabled" style="font-size:13px;font-weight:600;color:var(--text1);cursor:pointer">🔊 Efekty dźwiękowe i fanfary w grach</label>
       </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;border:1px solid var(--border)">
+        <label for="settingsTheme" style="font-size:13px;font-weight:600;color:var(--text1)">🎨 Motyw kolorystyczny</label>
+        <select id="settingsTheme" onchange="UI.applyTheme(this.value)" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text1);font-size:13px">
+          <option value="light">☀️ Antigravity Light (Jasny)</option>
+          <option value="aurora">🌿 Nordic Mint (Jasny Miętowy)</option>
+          <option value="dark">🌌 Tactile Dark (Ciemny)</option>
+        </select>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;border:1px solid var(--border)">
         <label for="settingsDailyGoal" style="font-size:13px;font-weight:600;color:var(--text1)">🎯 Dzienny cel XP</label>
         <select id="settingsDailyGoal" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text1);font-size:13px">
@@ -764,7 +782,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px;font-size:12px;color:var(--text3);display:flex;justify-content:space-between;align-items:center">
       <span>Ustawienia są zapisywane lokalnie w pamięci przeglądarki.</span>
-      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.27 build-v45</span>
+      <span style="font-weight:600;color:var(--green)">Wersja: 2026.12.27 build-v46</span>
     </div>
   </div>
 </div>

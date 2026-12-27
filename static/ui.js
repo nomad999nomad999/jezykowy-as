@@ -109,17 +109,50 @@ var UI = window.UI || {
     if (moreCountEl) moreCountEl.textContent = String(nonFavs.length);
   },
 
+  getTheme() {
+    const t = localStorage.getItem('app_theme') || 'light';
+    return ['light', 'aurora', 'dark'].includes(t) ? t : 'light';
+  },
+
+  applyTheme(theme) {
+    const t = ['light', 'aurora', 'dark'].includes(theme) ? theme : 'light';
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem('app_theme', t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#090d1a' : t === 'aurora' ? '#eefaf5' : '#f4f6fb');
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) {
+      btn.textContent = t === 'light' ? '☀️' : t === 'aurora' ? '🌿' : '🌙';
+      btn.title = t === 'light'
+        ? 'Motyw: Antigravity Light (kliknij, aby zmienić)'
+        : t === 'aurora'
+        ? 'Motyw: Nordic Mint (kliknij, aby zmienić)'
+        : 'Motyw: Tactile Dark (kliknij, aby zmienić)';
+    }
+    const sel = document.getElementById('settingsTheme');
+    if (sel && sel.value !== t) sel.value = t;
+  },
+
+  cycleTheme() {
+    const order = ['light', 'aurora', 'dark'];
+    const cur = this.getTheme();
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    this.applyTheme(next);
+  },
+
   openSettings() {
     const enabled = localStorage.getItem('gemini_api_enabled') !== 'false';
     const sfxEnabled = localStorage.getItem('sfx_enabled') !== 'false';
     const key = localStorage.getItem('gemini_api_key') || '';
     const dailyGoal = typeof AdiShop !== 'undefined' ? AdiShop.getDailyGoal() : 100;
     const enVoice = typeof Speech !== 'undefined' ? Speech.getEnVoicePref() : 'en-US-AriaNeural';
+    const curTheme = this.getTheme();
     
     const enabledCheckbox = document.getElementById('settingsGeminiEnabled');
     const sfxCheckbox = document.getElementById('settingsSfxEnabled');
     const goalSelect = document.getElementById('settingsDailyGoal');
     const voiceSelect = document.getElementById('settingsEnVoice');
+    const themeSelect = document.getElementById('settingsTheme');
     const keySection = document.getElementById('settingsGeminiKeySection');
     const keyInput = document.getElementById('settingsGeminiKey');
 
@@ -127,6 +160,7 @@ var UI = window.UI || {
     if (sfxCheckbox) sfxCheckbox.checked = sfxEnabled;
     if (goalSelect) goalSelect.value = String(dailyGoal);
     if (voiceSelect) voiceSelect.value = enVoice;
+    if (themeSelect) themeSelect.value = curTheme;
     keyInput.value = key;
     keySection.style.display = enabled ? 'block' : 'none';
 
