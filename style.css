@@ -3594,6 +3594,68 @@ html[data-theme="aurora"] .modal .btn-outline {
   opacity: 1 !important;
 }
 
+/* Zakładka Nowe słowa (Classify) w jasnych motywach */
+html[data-theme="light"] .cc-word,
+html[data-theme="aurora"] .cc-word {
+  color: #0f172a !important;
+}
+html[data-theme="light"] .cc-translation,
+html[data-theme="aurora"] .cc-translation {
+  color: #334155 !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+html[data-theme="light"] .cc-rank,
+html[data-theme="aurora"] .cc-rank {
+  background: #eef2ff !important;
+  color: #4338ca !important;
+}
+html[data-theme="light"] .btn-znam,
+html[data-theme="aurora"] .btn-znam {
+  background: #dcfce7 !important;
+  border-color: #86efac !important;
+  color: #15803d !important;
+}
+html[data-theme="light"] .btn-troche,
+html[data-theme="aurora"] .btn-troche {
+  background: #fef3c7 !important;
+  border-color: #fcd34d !important;
+  color: #b45309 !important;
+}
+html[data-theme="light"] .btn-nie,
+html[data-theme="aurora"] .btn-nie {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #b91c1c !important;
+}
+html[data-theme="light"] .btn-skip,
+html[data-theme="aurora"] .btn-skip {
+  background: #f8fafc !important;
+  border: 1px dashed #cbd5e1 !important;
+  color: #475569 !important;
+}
+html[data-theme="light"] .btn-skip:hover,
+html[data-theme="aurora"] .btn-skip:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .classify-milestone-bar,
+html[data-theme="aurora"] .classify-milestone-bar {
+  background: #ffffff !important;
+  border: 1px solid #dbe4f0 !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] .ring-text,
+html[data-theme="light"] .sp-rank,
+html[data-theme="light"] .hvs-count,
+html[data-theme="light"] .tl-row strong,
+html[data-theme="aurora"] .ring-text,
+html[data-theme="aurora"] .sp-rank,
+html[data-theme="aurora"] .hvs-count,
+html[data-theme="aurora"] .tl-row strong {
+  color: #0f172a !important;
+}
+
 html[data-theme="light"] .stk-day-pill,
 html[data-theme="aurora"] .stk-day-pill {
   background: #f8fafc !important;

@@ -28,7 +28,7 @@
 .cc-word {
   font-size: 34px;
   font-weight: 850;
-  color: #ffffff;
+  color: var(--text1);
   letter-spacing: -0.5px;
 }
 .cc-translation-section {
